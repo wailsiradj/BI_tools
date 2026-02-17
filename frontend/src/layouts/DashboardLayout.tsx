@@ -29,7 +29,11 @@ const DashboardLayout: React.FC<LayoutProps> = ({ children }) => {
             company: 'Company Overview',
             settings: 'Settings',
             sources: 'Data Sources',
-            pipelines: 'Pipelines'
+            pipelines: 'Pipelines',
+            datasets: 'Datasets',
+            visualizations: 'Visualizations',
+            dashboards: 'Dashboards',
+            users: 'User Management',
         };
         return map[segment] || segment.charAt(0).toUpperCase() + segment.slice(1);
     };

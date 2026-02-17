@@ -130,62 +130,60 @@ const UserManagement = () => {
                 </TabsList>
 
                 <TabsContent value="users" className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <Card className="border-zinc-200 shadow-sm overflow-hidden bg-white/40 backdrop-blur-md">
-                        <Table>
-                            <TableHeader className="bg-zinc-50/50">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>User</TableHead>
+                                <TableHead>Role</TableHead>
+                                <TableHead>Status</TableHead>
+                                <TableHead>Workspace Access</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {loading ? (
                                 <TableRow>
-                                    <TableHead className="text-zinc-500 font-semibold">User</TableHead>
-                                    <TableHead className="text-zinc-500 font-semibold">Role</TableHead>
-                                    <TableHead className="text-zinc-500 font-semibold">Status</TableHead>
-                                    <TableHead className="text-zinc-500 font-semibold">Workspace Access</TableHead>
-                                    <TableHead className="text-right text-zinc-500 font-semibold">Actions</TableHead>
+                                    <TableCell colSpan={5} className="h-64 text-center">
+                                        <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-900" />
+                                        <p className="mt-2 text-zinc-400">Loading users...</p>
+                                    </TableCell>
                                 </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {loading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={5} className="h-64 text-center">
-                                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-900" />
-                                            <p className="mt-2 text-zinc-400">Loading users...</p>
-                                        </TableCell>
-                                    </TableRow>
-                                ) : users.map((user) => (
-                                    <TableRow key={user.id} className="group hover:bg-zinc-50/80 transition-all border-zinc-100">
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 bg-zinc-100 border border-zinc-200 rounded-full flex items-center justify-center text-zinc-900 font-bold text-sm">
-                                                    {user.full_name?.charAt(0)}
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="font-semibold text-zinc-900 leading-none">{user.full_name}</span>
-                                                    <span className="text-xs text-zinc-500 mt-1">{user.email}</span>
-                                                </div>
+                            ) : users.map((user) => (
+                                <TableRow key={user.id} className="group">
+                                    <TableCell>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-9 h-9 bg-zinc-100 border border-zinc-200 rounded-full flex items-center justify-center text-zinc-900 font-bold text-sm">
+                                                {user.full_name?.charAt(0)}
                                             </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant="secondary" className="bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border-none px-2 rounded-md font-medium">
-                                                {roles.find(r => r.id === user.role_id)?.name || 'Member'}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell>
-                                            <div className="flex items-center gap-2">
-                                                <div className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]' : 'bg-zinc-300'}`} />
-                                                <span className="text-sm font-medium text-zinc-600">{user.is_active ? 'Active' : 'Inactive'}</span>
+                                            <div className="flex flex-col">
+                                                <span className="font-semibold text-zinc-900 leading-none">{user.full_name}</span>
+                                                <span className="text-xs text-zinc-500 mt-1">{user.email}</span>
                                             </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-50 px-2 py-1 rounded">All Workspaces</span>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100">
-                                                <MoreVertical className="h-4 w-4" />
-                                            </Button>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </Card>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary" className="bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border-none px-2 rounded-md font-medium">
+                                            {roles.find(r => r.id === user.role_id)?.name || 'Member'}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <div className={`w-2 h-2 rounded-full ${user.is_active ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.3)]' : 'bg-zinc-300'}`} />
+                                            <span className="text-sm font-medium text-zinc-600">{user.is_active ? 'Active' : 'Inactive'}</span>
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider bg-zinc-50 px-2 py-1 rounded">All Workspaces</span>
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg">
+                                            <MoreVertical className="h-4 w-4" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
                 </TabsContent>
 
                 <TabsContent value="roles" className="animate-in fade-in slide-in-from-bottom-2 duration-300">

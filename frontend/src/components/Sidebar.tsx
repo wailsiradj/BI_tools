@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard, Folder, Database, Settings, LogOut,
     ChevronsUpDown, Globe, CheckCircle2, Building2,
-    Command, Box, Activity, Users
+    Command, Box, Activity, Users, Table2, BarChart3, Layout
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { Button } from '@/components/ui/button';
@@ -47,7 +47,10 @@ const Sidebar = () => {
         { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
         { icon: Folder, label: 'Files & Assets', path: '/files' },
         { icon: Database, label: 'Data Sources', path: '/sources' },
+        { icon: Table2, label: 'Datasets', path: '/datasets' },
         { icon: Activity, label: 'Pipelines', path: '/pipelines' },
+        { icon: BarChart3, label: 'Visualizations', path: '/visualizations' },
+        { icon: Layout, label: 'Dashboards', path: '/dashboards' },
     ];
 
     const orgNav = [

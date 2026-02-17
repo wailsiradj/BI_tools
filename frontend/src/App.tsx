@@ -5,6 +5,12 @@ import FileManager from './pages/FileManager';
 import Dashboard from './pages/Dashboard';
 import CompanyDashboard from './pages/CompanyDashboard';
 import UserManagement from './pages/UserManagement';
+import DataSources from './pages/DataSources';
+import DataPipelines from './pages/Pipelines';
+import SettingsPage from './pages/SettingsPage';
+import Datasets from './pages/Datasets';
+import DashboardBuilder from './pages/DashboardBuilder';
+import Visualizations from './pages/Visualizations';
 import DashboardLayout from './layouts/DashboardLayout';
 import { useAuthStore } from './store/authStore';
 import { Toaster } from '@/components/ui/sonner';
@@ -57,13 +63,78 @@ function App() {
             }
           />
 
-          {/* File Manager Route */}
           <Route
             path="/files"
             element={
               <ProtectedRoute>
                 <DashboardLayout>
                   <FileManager />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/sources"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <DataSources />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/pipelines"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <DataPipelines />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/datasets"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <Datasets />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/visualizations"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <Visualizations />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/dashboards"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <DashboardBuilder />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/settings"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <SettingsPage />
                 </DashboardLayout>
               </ProtectedRoute>
             }
