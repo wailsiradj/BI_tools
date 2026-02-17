@@ -51,7 +51,7 @@ const Sidebar = () => {
     ];
 
     const orgNav = [
-        { icon: Building2, label: 'Company Overview', path: '/company' },
+        { icon: Building2, label: 'Company Overview', path: '/company', end: true },
         { icon: Users, label: 'User Management', path: '/company/users' },
         { icon: Settings, label: 'Settings', path: '/settings' },
     ];
@@ -59,11 +59,12 @@ const Sidebar = () => {
     const NavItem = ({ item }: { item: any }) => (
         <NavLink
             to={item.path}
+            end={item.end}
             className={({ isActive }) =>
                 cn(
                     "flex items-center justify-between px-3 py-2 rounded-lg transition-all duration-200 group/item mb-1",
                     isActive
-                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-blue-900/20"
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-md shadow-black/10"
                         : "text-sidebar-foreground/70 hover:text-white hover:bg-white/5"
                 )
             }
@@ -71,10 +72,10 @@ const Sidebar = () => {
             {({ isActive }) => (
                 <>
                     <div className="flex items-center gap-3">
-                        <item.icon size={16} className={cn("transition-colors", isActive ? "text-white" : "text-sidebar-foreground/50 group-hover/item:text-sidebar-foreground")} />
+                        <item.icon size={16} className={cn("transition-colors", isActive ? "text-sidebar-primary-foreground" : "text-sidebar-foreground/50 group-hover/item:text-sidebar-foreground")} />
                         <span className="text-sm font-medium tracking-tight">{item.label}</span>
                     </div>
-                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shadow-sm" />}
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-sidebar-primary-foreground shadow-sm" />}
                 </>
             )}
         </NavLink>
@@ -85,7 +86,7 @@ const Sidebar = () => {
             {/* 1. Company Identity Header */}
             <div className="p-5 pb-2">
                 <div className="flex items-center gap-3 mb-6">
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-900/20 ring-1 ring-white/10 overflow-hidden shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center shadow-lg shadow-black/20 ring-1 ring-white/10 overflow-hidden shrink-0">
                         {user?.company?.logo_url ? (
                             <img src={user.company.logo_url} alt="Logo" className="w-full h-full object-cover" />
                         ) : (
@@ -97,7 +98,7 @@ const Sidebar = () => {
                             {user?.company?.name || 'BI Platform'}
                         </h1>
                         <div className="flex items-center gap-1.5">
-                            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+                            <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
                             <span className="text-[10px] text-sidebar-foreground/50 uppercase font-medium tracking-wider">Digital Twin Online</span>
                         </div>
                     </div>

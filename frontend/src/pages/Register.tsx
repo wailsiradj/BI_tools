@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 
 const Register = () => {
@@ -75,13 +74,12 @@ const Register = () => {
         setLoading(true);
 
         try {
-            // 1. Register User & Company & Workspace with invitations
             await authApi.register({
                 ...formData,
                 invitations: invitedEmails
             });
 
-            toast.success('Enterprise account and team registered successfully!');
+            toast.success('Enterprise account registered successfully!');
             navigate('/login');
         } catch (err: any) {
             setError(err.response?.data?.detail || 'Registration failed.');
@@ -92,34 +90,21 @@ const Register = () => {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-950 relative overflow-hidden p-4">
-            {/* Background Effects */}
-            <div className="absolute inset-0 z-0">
-                <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-blue-600/20 rounded-full blur-[120px] animate-pulse"></div>
-                <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px]"></div>
+        <div className="min-h-screen flex items-center justify-center bg-zinc-50 relative overflow-hidden p-4">
+            {/* Subtle Texture */}
+            <div className="absolute inset-0 z-0 opacity-[0.4]" style={{ backgroundImage: 'radial-gradient(#e4e4e7 1px, transparent 1px)', backgroundSize: '24px 24px' }}></div>
 
-                {/* Grid Overlay */}
-                <svg className="absolute inset-0 w-full h-full opacity-[0.03]" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <pattern id="grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                            <path d="M0 40L40 0H20L0 20M40 40V20L20 40" stroke="white" strokeWidth="1" fill="none" />
-                        </pattern>
-                    </defs>
-                    <rect width="100%" height="100%" fill="url(#grid-pattern)" />
-                </svg>
-            </div>
-
-            <Card className="w-full max-w-lg relative z-10 shadow-2xl border-white/10 bg-white/5 backdrop-blur-xl transition-all">
-                <CardHeader className="space-y-4 border-b border-white/5 pb-6">
+            <Card className="w-full max-w-lg relative z-10 shadow-xl shadow-zinc-200/50 border-zinc-200 bg-white animate-in fade-in zoom-in-95 duration-500">
+                <CardHeader className="space-y-4 border-b border-zinc-100 pb-6">
                     <div className="flex justify-between items-center">
                         <div className="space-y-1">
-                            <CardTitle className="text-2xl font-bold tracking-tight text-white font-display">
+                            <CardTitle className="text-xl font-bold tracking-tight text-zinc-900 font-display">
                                 {step === 1 && "Account Admin"}
                                 {step === 2 && "Company Profile"}
                                 {step === 3 && "Workspace Setup"}
                                 {step === 4 && "Invite Team"}
                             </CardTitle>
-                            <CardDescription className="text-slate-400">
+                            <CardDescription className="text-zinc-500">
                                 Step {step} of 4: {
                                     step === 1 ? "Personal Details" :
                                         step === 2 ? "Enterprise Info" :
@@ -127,17 +112,17 @@ const Register = () => {
                                 }
                             </CardDescription>
                         </div>
-                        <div className="h-12 w-12 bg-blue-600/20 rounded-2xl flex items-center justify-center text-blue-400 border border-blue-500/30">
-                            {step === 1 && <User className="w-6 h-6" />}
-                            {step === 2 && <Building2 className="w-6 h-6" />}
-                            {step === 3 && <Layout className="w-6 h-6" />}
-                            {step === 4 && <Users className="w-6 h-6" />}
+                        <div className="h-10 w-10 bg-zinc-100 rounded-lg flex items-center justify-center text-zinc-900 border border-zinc-200">
+                            {step === 1 && <User className="w-5 h-5" />}
+                            {step === 2 && <Building2 className="w-5 h-5" />}
+                            {step === 3 && <Layout className="w-5 h-5" />}
+                            {step === 4 && <Users className="w-5 h-5" />}
                         </div>
                     </div>
-                    {/* Custom Progress Bar */}
-                    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                    {/* Progress Bar */}
+                    <div className="h-1 w-full bg-zinc-100 rounded-full overflow-hidden">
                         <div
-                            className="h-full bg-blue-500 transition-all duration-500 ease-out shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+                            className="h-full bg-zinc-900 transition-all duration-500 ease-out"
                             style={{ width: `${progressValue}%` }}
                         />
                     </div>
@@ -146,8 +131,8 @@ const Register = () => {
                 <CardContent className="pt-6">
                     <form onSubmit={handleSubmit} className="space-y-6">
                         {error && (
-                            <div className="p-4 bg-red-500/10 border border-red-500/20 text-red-200 text-sm rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
+                            <div className="p-4 bg-red-50 border border-red-100 text-red-600 text-sm rounded-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
                                 {error}
                             </div>
                         )}
@@ -156,50 +141,41 @@ const Register = () => {
                             {step === 1 && (
                                 <div className="space-y-4 animate-in fade-in slide-in-from-right-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="full_name" className="text-slate-300 font-medium">Legal Full Name</Label>
-                                        <div className="relative group">
-                                            <User className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                            <Input
-                                                id="full_name"
-                                                name="full_name"
-                                                placeholder="John Doe"
-                                                required
-                                                className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                value={formData.full_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
+                                        <Label htmlFor="full_name" className="text-zinc-700 font-medium">Full Name</Label>
+                                        <Input
+                                            id="full_name"
+                                            name="full_name"
+                                            placeholder="John Doe"
+                                            required
+                                            className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                            value={formData.full_name}
+                                            onChange={handleChange}
+                                        />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="email" className="text-slate-300 font-medium">Work Email</Label>
-                                        <div className="relative group">
-                                            <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                            <Input
-                                                id="email"
-                                                name="email"
-                                                type="email"
-                                                placeholder="john@company.com"
-                                                required
-                                                className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                value={formData.email}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
+                                        <Label htmlFor="email" className="text-zinc-700 font-medium">Work Email</Label>
+                                        <Input
+                                            id="email"
+                                            name="email"
+                                            type="email"
+                                            placeholder="john@company.com"
+                                            required
+                                            className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                            value={formData.email}
+                                            onChange={handleChange}
+                                        />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="password" className="text-slate-300 font-medium">Secure Password</Label>
-                                        <div className="relative group">
-                                            <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                            <Input
-                                                id="password"
-                                                name="password"
-                                                type="password"
-                                                required
-                                                className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                value={formData.password}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
+                                        <Label htmlFor="password" className="text-zinc-700 font-medium">Password</Label>
+                                        <Input
+                                            id="password"
+                                            name="password"
+                                            type="password"
+                                            required
+                                            className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                            value={formData.password}
+                                            onChange={handleChange}
+                                        />
                                     </div>
                                 </div>
                             )}
@@ -207,28 +183,25 @@ const Register = () => {
                             {step === 2 && (
                                 <div className="space-y-4 animate-in fade-in slide-in-from-right-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="company_name" className="text-slate-300 font-medium">Company Name</Label>
-                                        <div className="relative group">
-                                            <Building2 className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                            <Input
-                                                id="company_name"
-                                                name="company_name"
-                                                placeholder="Acme Global Inc."
-                                                required
-                                                className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                value={formData.company_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
+                                        <Label htmlFor="company_name" className="text-zinc-700 font-medium">Company Name</Label>
+                                        <Input
+                                            id="company_name"
+                                            name="company_name"
+                                            placeholder="Acme Global Inc."
+                                            required
+                                            className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                            value={formData.company_name}
+                                            onChange={handleChange}
+                                        />
                                     </div>
                                     <div className="space-y-2">
-                                        <Label htmlFor="logo_upload" className="text-slate-300 font-medium">Company Logo</Label>
+                                        <Label htmlFor="logo_upload" className="text-zinc-700 font-medium">Company Logo</Label>
                                         <div className="flex items-center gap-4">
-                                            <div className="h-16 w-16 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center overflow-hidden shrink-0">
+                                            <div className="h-12 w-12 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-center overflow-hidden shrink-0">
                                                 {formData.logo_url ? (
                                                     <img src={formData.logo_url} alt="Logo Preview" className="h-full w-full object-cover" />
                                                 ) : (
-                                                    <Building2 className="h-8 w-8 text-slate-500" />
+                                                    <Building2 className="h-6 w-6 text-zinc-400" />
                                                 )}
                                             </div>
                                             <div className="flex-1">
@@ -254,36 +227,33 @@ const Register = () => {
                                                 />
                                                 <label
                                                     htmlFor="logo_upload"
-                                                    className="cursor-pointer inline-flex items-center px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-lg text-sm text-white font-medium transition-colors"
+                                                    className="cursor-pointer inline-flex items-center px-4 py-2 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-md text-sm text-zinc-700 font-medium transition-colors shadow-sm"
                                                 >
-                                                    <Upload className="mr-2 h-4 w-4" />
+                                                    <Upload className="mr-2 h-3 w-3" />
                                                     {formData.logo_url ? 'Change Logo' : 'Upload Logo'}
                                                 </label>
-                                                <p className="text-[10px] text-slate-400 mt-2">
-                                                    Recommended: Square PNG or JPG, max 2MB.
-                                                </p>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="grid grid-cols-2 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="industry" className="text-slate-300 font-medium">Industry</Label>
+                                            <Label htmlFor="industry" className="text-zinc-700 font-medium">Industry</Label>
                                             <Input
                                                 id="industry"
                                                 name="industry"
                                                 placeholder="Tech, Finance..."
-                                                className="h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
+                                                className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
                                                 value={formData.industry}
                                                 onChange={handleChange}
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="website" className="text-slate-300 font-medium">Website</Label>
+                                            <Label htmlFor="website" className="text-zinc-700 font-medium">Website</Label>
                                             <Input
                                                 id="website"
                                                 name="website"
                                                 placeholder="acme.com"
-                                                className="h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
+                                                className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
                                                 value={formData.website}
                                                 onChange={handleChange}
                                             />
@@ -295,22 +265,19 @@ const Register = () => {
                             {step === 3 && (
                                 <div className="space-y-4 animate-in fade-in slide-in-from-right-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="workspace_name" className="text-slate-300 font-medium">First Workspace Name</Label>
-                                        <div className="relative group">
-                                            <Layout className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                            <Input
-                                                id="workspace_name"
-                                                name="workspace_name"
-                                                placeholder="e.g. Finance, Marketing, Sales"
-                                                required
-                                                className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                value={formData.workspace_name}
-                                                onChange={handleChange}
-                                            />
-                                        </div>
-                                        <div className="mt-6 p-4 bg-blue-500/10 rounded-xl border border-blue-500/20 flex gap-3">
-                                            <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-                                            <p className="text-xs text-blue-200 leading-relaxed">
+                                        <Label htmlFor="workspace_name" className="text-zinc-700 font-medium">First Workspace Name</Label>
+                                        <Input
+                                            id="workspace_name"
+                                            name="workspace_name"
+                                            placeholder="e.g. Finance, Marketing, Sales"
+                                            required
+                                            className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                            value={formData.workspace_name}
+                                            onChange={handleChange}
+                                        />
+                                        <div className="mt-4 p-3 bg-zinc-50 rounded-lg border border-zinc-200 flex gap-3">
+                                            <CheckCircle2 className="w-4 h-4 text-zinc-500 shrink-0 mt-0.5" />
+                                            <p className="text-xs text-zinc-500 leading-relaxed">
                                                 Workspaces help you organize datasets and reports by department or project.
                                             </p>
                                         </div>
@@ -321,39 +288,36 @@ const Register = () => {
                             {step === 4 && (
                                 <div className="space-y-4 animate-in fade-in slide-in-from-right-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="invites" className="text-slate-300 font-medium">Invite Team Members</Label>
+                                        <Label htmlFor="invites" className="text-zinc-700 font-medium">Invite Team Members</Label>
                                         <div className="flex gap-2">
-                                            <div className="relative flex-1 group">
-                                                <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-500 group-focus-within:text-blue-400 transition-colors" />
-                                                <Input
-                                                    id="invites"
-                                                    type="email"
-                                                    placeholder="teammate@example.com"
-                                                    className="pl-10 h-11 bg-white/5 border-white/10 text-white placeholder:text-slate-600 focus:bg-white/10 focus:border-blue-500/50 transition-all font-medium"
-                                                    value={currentInvite}
-                                                    onChange={(e) => setCurrentInvite(e.target.value)}
-                                                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addInvite())}
-                                                />
-                                            </div>
-                                            <Button type="button" onClick={addInvite} size="icon" className="h-11 w-11 bg-blue-600 hover:bg-blue-500 text-white border border-white/10">
-                                                <Plus size={18} />
+                                            <Input
+                                                id="invites"
+                                                type="email"
+                                                placeholder="teammate@example.com"
+                                                className="h-10 bg-white border-zinc-200 text-zinc-900 focus:ring-2 focus:ring-zinc-900 focus:border-zinc-900"
+                                                value={currentInvite}
+                                                onChange={(e) => setCurrentInvite(e.target.value)}
+                                                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addInvite())}
+                                            />
+                                            <Button type="button" onClick={addInvite} size="icon" className="h-10 w-10 bg-zinc-900 hover:bg-zinc-800 text-white rounded-md">
+                                                <Plus size={16} />
                                             </Button>
                                         </div>
                                     </div>
 
                                     <div className="space-y-2">
-                                        <Label className="text-xs text-slate-400 uppercase tracking-wider font-bold">Pending Invitations</Label>
+                                        <Label className="text-xs text-zinc-500 uppercase tracking-wider font-bold">Pending Invitations</Label>
                                         {invitedEmails.length === 0 ? (
-                                            <div className="h-32 rounded-xl border-2 border-dashed border-white/10 flex flex-col items-center justify-center text-slate-500 space-y-2 bg-white/[0.02]">
-                                                <Users size={24} className="opacity-50" />
+                                            <div className="h-32 rounded-lg border-2 border-dashed border-zinc-200 flex flex-col items-center justify-center text-zinc-400 space-y-2 bg-zinc-50/50">
+                                                <Users size={20} className="opacity-50" />
                                                 <p className="text-xs">No invites added yet</p>
                                             </div>
                                         ) : (
-                                            <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+                                            <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-zinc-200">
                                                 {invitedEmails.map(email => (
-                                                    <div key={email} className="flex items-center gap-2 bg-blue-500/20 text-blue-200 px-3 py-1.5 rounded-full text-xs font-medium border border-blue-500/30">
+                                                    <div key={email} className="flex items-center gap-2 bg-zinc-100 text-zinc-700 px-3 py-1 rounded-full text-xs font-medium border border-zinc-200">
                                                         {email}
-                                                        <button type="button" onClick={() => removeInvite(email)} className="hover:text-white hover:bg-blue-500/50 rounded-full p-0.5 transition-colors">
+                                                        <button type="button" onClick={() => removeInvite(email)} className="hover:text-red-600 hover:bg-red-50 rounded-full p-0.5 transition-colors">
                                                             <X size={12} />
                                                         </button>
                                                     </div>
@@ -361,23 +325,17 @@ const Register = () => {
                                             </div>
                                         )}
                                     </div>
-
-                                    <div className="pt-4 flex items-center justify-center">
-                                        <p className="text-[10px] text-slate-400 text-center">
-                                            By inviting team members, they will receive an email to join your organization as Admins.
-                                        </p>
-                                    </div>
                                 </div>
                             )}
                         </div>
 
-                        <div className="flex gap-3 pt-4 border-t border-white/5">
+                        <div className="flex gap-3 pt-4 border-t border-zinc-100">
                             {step > 1 && (
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={prevStep}
-                                    className="flex-1 h-11 bg-transparent border-white/10 text-white hover:bg-white/10 hover:text-white"
+                                    className="flex-1 h-10 border-zinc-200 hover:bg-zinc-50 text-zinc-700"
                                 >
                                     <ArrowLeft className="mr-2 h-4 w-4" /> Back
                                 </Button>
@@ -386,7 +344,7 @@ const Register = () => {
                             {step < 4 ? (
                                 <Button
                                     type="button"
-                                    className="flex-[2] h-11 shadow-lg shadow-blue-900/20 bg-blue-600 hover:bg-blue-500 text-white font-semibold border border-white/10"
+                                    className="flex-[2] h-10 bg-zinc-900 hover:bg-zinc-800 text-white font-semibold shadow-sm"
                                     onClick={nextStep}
                                 >
                                     Continue <ArrowRight className="ml-2 h-4 w-4" />
@@ -397,24 +355,24 @@ const Register = () => {
                                         type="button"
                                         variant="ghost"
                                         onClick={handleSubmit}
-                                        className="flex-1 h-11 text-slate-400 hover:text-white hover:bg-white/10"
+                                        className="flex-1 h-10 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100"
                                         disabled={loading}
                                     >
-                                        Skip & Build
+                                        Skip
                                     </Button>
                                     <Button
                                         type="submit"
-                                        className="flex-[2] h-11 shadow-lg shadow-blue-900/20 bg-blue-600 hover:bg-blue-500 text-white font-bold border border-white/10"
+                                        className="flex-[2] h-10 bg-zinc-900 hover:bg-zinc-800 text-white font-bold shadow-sm"
                                         disabled={loading}
                                     >
                                         {loading ? (
                                             <>
                                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                Finalizing...
+                                                Processing...
                                             </>
                                         ) : (
                                             <>
-                                                Send & Finish <CheckCircle2 className="ml-2 h-4 w-4" />
+                                                Finish <CheckCircle2 className="ml-2 h-4 w-4" />
                                             </>
                                         )}
                                     </Button>
@@ -424,10 +382,10 @@ const Register = () => {
                     </form>
                 </CardContent>
                 <CardFooter className="flex flex-col space-y-4 pt-0 bg-transparent">
-                    <div className="text-sm text-center text-slate-400">
+                    <div className="text-sm text-center text-zinc-500">
                         Already have an account?{' '}
-                        <Link to="/login" className="font-semibold text-blue-400 hover:text-blue-300 transition-colors hover:underline underline-offset-4">
-                            Sign In
+                        <Link to="/login" className="font-semibold text-zinc-900 hover:text-black transition-colors hover:underline underline-offset-4">
+                            Log in here
                         </Link>
                     </div>
                 </CardFooter>

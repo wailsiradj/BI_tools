@@ -7,9 +7,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "#0f172a", // Slate 900
-        secondary: "#64748b", // Slate 500
-        accent: "#3b82f6", // Blue 500
+        primary: "#18181b", // Zinc 900
+        secondary: "#71717a", // Zinc 500
+        accent: "#f4f4f5", // Zinc 100
       }
     },
   },

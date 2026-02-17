@@ -51,11 +51,11 @@ interface FileMetadata {
 const getExtension = (filename: string) => filename.split('.').pop()?.toLowerCase() || '';
 
 const FILE_TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
-    csv: { icon: <FileSpreadsheet size={18} />, color: 'text-green-600', label: 'CSV' },
-    tsv: { icon: <FileSpreadsheet size={18} />, color: 'text-green-600', label: 'TSV' },
+    csv: { icon: <FileSpreadsheet size={18} />, color: 'text-zinc-600', label: 'CSV' },
+    tsv: { icon: <FileSpreadsheet size={18} />, color: 'text-zinc-600', label: 'TSV' },
     xlsx: { icon: <FileSpreadsheet size={18} />, color: 'text-emerald-600', label: 'Excel' },
     xls: { icon: <FileSpreadsheet size={18} />, color: 'text-emerald-600', label: 'Excel' },
-    parquet: { icon: <FileCode size={18} />, color: 'text-blue-600', label: 'Parquet' },
+    parquet: { icon: <FileCode size={18} />, color: 'text-zinc-600', label: 'Parquet' },
     pdf: { icon: <FileText size={18} />, color: 'text-rose-500', label: 'PDF' },
     pptx: { icon: <Presentation size={18} />, color: 'text-orange-500', label: 'PowerPoint' },
     ppt: { icon: <Presentation size={18} />, color: 'text-orange-500', label: 'PowerPoint' },
@@ -70,14 +70,14 @@ const FILE_TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string; l
     svg: { icon: <FileImage size={18} />, color: 'text-pink-500', label: 'SVG' },
     bmp: { icon: <FileImage size={18} />, color: 'text-purple-400', label: 'BMP' },
     ico: { icon: <FileImage size={18} />, color: 'text-purple-400', label: 'Icon' },
-    db: { icon: <Database size={18} />, color: 'text-cyan-600', label: 'SQLite' },
-    sqlite: { icon: <Database size={18} />, color: 'text-cyan-600', label: 'SQLite' },
-    sqlite3: { icon: <Database size={18} />, color: 'text-cyan-600', label: 'SQLite' },
+    db: { icon: <Database size={18} />, color: 'text-zinc-600', label: 'SQLite' },
+    sqlite: { icon: <Database size={18} />, color: 'text-zinc-600', label: 'SQLite' },
+    sqlite3: { icon: <Database size={18} />, color: 'text-zinc-600', label: 'SQLite' },
     mdb: { icon: <Database size={18} />, color: 'text-teal-600', label: 'Access' },
     accdb: { icon: <Database size={18} />, color: 'text-teal-600', label: 'Access' },
-    txt: { icon: <FileText size={18} />, color: 'text-slate-500', label: 'Text' },
-    md: { icon: <FileText size={18} />, color: 'text-slate-600', label: 'Markdown' },
-    log: { icon: <FileTerminal size={18} />, color: 'text-slate-400', label: 'Log' },
+    txt: { icon: <FileText size={18} />, color: 'text-zinc-500', label: 'Text' },
+    md: { icon: <FileText size={18} />, color: 'text-zinc-600', label: 'Markdown' },
+    log: { icon: <FileTerminal size={18} />, color: 'text-zinc-400', label: 'Log' },
     xml: { icon: <FileCode size={18} />, color: 'text-orange-600', label: 'XML' },
     html: { icon: <FileCode size={18} />, color: 'text-orange-500', label: 'HTML' },
     css: { icon: <FileCode size={18} />, color: 'text-blue-400', label: 'CSS' },
@@ -96,7 +96,7 @@ const FILE_TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string; l
     php: { icon: <FileCode size={18} />, color: 'text-violet-500', label: 'PHP' },
     swift: { icon: <FileCode size={18} />, color: 'text-orange-500', label: 'Swift' },
     kt: { icon: <FileCode size={18} />, color: 'text-purple-600', label: 'Kotlin' },
-    r: { icon: <FileCode size={18} />, color: 'text-blue-700', label: 'R' },
+    r: { icon: <FileCode size={18} />, color: 'text-blue-900', label: 'R' },
     jsx: { icon: <FileCode size={18} />, color: 'text-cyan-400', label: 'JSX' },
     tsx: { icon: <FileCode size={18} />, color: 'text-blue-400', label: 'TSX' },
     vue: { icon: <FileCode size={18} />, color: 'text-emerald-500', label: 'Vue' },
@@ -104,7 +104,7 @@ const FILE_TYPE_CONFIG: Record<string, { icon: React.ReactNode; color: string; l
 
 const getFileConfig = (filename: string) => {
     const ext = getExtension(filename);
-    return FILE_TYPE_CONFIG[ext] || { icon: <FileIcon size={18} />, color: 'text-slate-400', label: ext.toUpperCase() || 'FILE' };
+    return FILE_TYPE_CONFIG[ext] || { icon: <FileIcon size={18} />, color: 'text-zinc-400', label: ext.toUpperCase() || 'FILE' };
 };
 
 // ---------------------------------------------------------------------------
@@ -119,14 +119,14 @@ const TablePreview = ({ data }: { data: any }) => {
             <ScrollArea className="flex-1 bg-white">
                 <div className="p-0">
                     <Table>
-                        <TableHeader className="bg-slate-50/80 sticky top-0 z-10 backdrop-blur-sm">
+                        <TableHeader className="bg-zinc-50/80 sticky top-0 z-10 backdrop-blur-sm">
                             <TableRow>
-                                <TableHead className="w-12 font-bold text-slate-400 bg-slate-50/50 border-b text-center px-3 py-3 text-[10px]">#</TableHead>
+                                <TableHead className="w-12 font-bold text-zinc-400 bg-zinc-50/50 border-b text-center px-3 py-3 text-[10px]">#</TableHead>
                                 {columns.map((col: string) => (
-                                    <TableHead key={col} className="font-bold text-slate-900 bg-slate-50/50 border-b whitespace-nowrap px-5 py-3">
+                                    <TableHead key={col} className="font-bold text-zinc-900 bg-zinc-50/50 border-b whitespace-nowrap px-5 py-3">
                                         <div className="flex flex-col">
                                             <span>{col}</span>
-                                            {dtypes?.[col] && <span className="text-[9px] text-slate-400 font-normal uppercase">{dtypes[col]}</span>}
+                                            {dtypes?.[col] && <span className="text-[9px] text-zinc-400 font-normal uppercase">{dtypes[col]}</span>}
                                         </div>
                                     </TableHead>
                                 ))}
@@ -134,11 +134,11 @@ const TablePreview = ({ data }: { data: any }) => {
                         </TableHeader>
                         <TableBody>
                             {rows.map((row: any, i: number) => (
-                                <TableRow key={i} className="hover:bg-blue-50/30 transition-colors">
-                                    <TableCell className="text-[10px] text-slate-300 font-mono text-center border-r border-slate-100/50">{i + 1}</TableCell>
+                                <TableRow key={i} className="hover:bg-zinc-50/50 transition-colors">
+                                    <TableCell className="text-[10px] text-zinc-300 font-mono text-center border-r border-zinc-100/50">{i + 1}</TableCell>
                                     {columns.map((col: string) => (
-                                        <TableCell key={col} className="text-slate-600 whitespace-nowrap font-mono text-[11px] px-5 py-2.5 border-r border-slate-100/30 last:border-0">
-                                            {row[col] === null ? <span className="text-slate-300 italic">null</span> : String(row[col])}
+                                        <TableCell key={col} className="text-zinc-600 whitespace-nowrap font-mono text-[11px] px-5 py-2.5 border-r border-zinc-100/30 last:border-0">
+                                            {row[col] === null ? <span className="text-zinc-300 italic">null</span> : String(row[col])}
                                         </TableCell>
                                     ))}
                                 </TableRow>
@@ -147,13 +147,13 @@ const TablePreview = ({ data }: { data: any }) => {
                     </Table>
                 </div>
             </ScrollArea>
-            <div className="p-4 bg-white border-t border-slate-100 flex justify-between items-center text-xs font-semibold shrink-0">
+            <div className="p-4 bg-white border-t border-zinc-100 flex justify-between items-center text-xs font-semibold shrink-0">
                 <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1.5 text-slate-400">
+                    <span className="flex items-center gap-1.5 text-zinc-400">
                         <Columns size={14} /> {columns.length} columns
                     </span>
-                    <span className="w-1 h-1 rounded-full bg-slate-200" />
-                    <span className="flex items-center gap-1.5 text-slate-400">
+                    <span className="w-1 h-1 rounded-full bg-zinc-200" />
+                    <span className="flex items-center gap-1.5 text-zinc-400">
                         <Table2 size={14} /> {data.table_data.total_rows} rows shown
                     </span>
                 </div>
@@ -166,14 +166,14 @@ const ImagePreview = ({ data }: { data: any }) => {
     if (!data?.content) return null;
     return (
         <div className="flex-1 flex flex-col">
-            <div className="flex-1 flex items-center justify-center p-8 bg-[repeating-conic-gradient(#f1f5f9_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]">
+            <div className="flex-1 flex items-center justify-center p-8 bg-[repeating-conic-gradient(#f4f4f5_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]">
                 <img
                     src={data.content}
                     alt={data.filename}
-                    className="max-w-full max-h-full object-contain rounded-lg shadow-2xl ring-1 ring-black/5"
+                    className="max-w-full max-h-full object-contain rounded-lg shadow-xl ring-1 ring-black/5"
                 />
             </div>
-            <div className="p-4 bg-white border-t border-slate-100 flex items-center gap-6 text-xs font-semibold text-slate-400 shrink-0">
+            <div className="p-4 bg-white border-t border-zinc-100 flex items-center gap-6 text-xs font-semibold text-zinc-400 shrink-0">
                 {data.metadata?.width && <span>{data.metadata.width} × {data.metadata.height} px</span>}
                 <span>{data.metadata?.format}</span>
                 <span>{formatBytes(data.file_size)}</span>
@@ -186,9 +186,9 @@ const PdfPreview = ({ data, fileId }: { data: any; fileId: string }) => {
     const [textView, setTextView] = useState(false);
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-3 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
-                    <span className="px-2.5 py-1 bg-rose-50 text-rose-600 rounded-md">{data.metadata?.num_pages} pages</span>
+            <div className="p-3 bg-white border-b border-zinc-100 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-4 text-xs font-semibold text-zinc-400">
+                    <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md">{data.metadata?.num_pages} pages</span>
                     {data.metadata?.title && <span>{data.metadata.title}</span>}
                     {data.metadata?.author && <span>by {data.metadata.author}</span>}
                 </div>
@@ -203,9 +203,9 @@ const PdfPreview = ({ data, fileId }: { data: any; fileId: string }) => {
                     <div className="p-6 space-y-6">
                         {data.pages?.map((page: any) => (
                             <div key={page.page_number} className="space-y-2">
-                                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Page {page.page_number}</div>
-                                <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 font-mono text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">
-                                    {page.text || <span className="italic text-slate-300">No extractable text</span>}
+                                <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Page {page.page_number}</div>
+                                <div className="p-4 bg-zinc-50 rounded-lg border border-zinc-100 font-mono text-xs text-zinc-600 leading-relaxed whitespace-pre-wrap">
+                                    {page.text || <span className="italic text-zinc-300">No extractable text</span>}
                                 </div>
                             </div>
                         ))}
@@ -228,8 +228,8 @@ const TextPreview = ({ data }: { data: any }) => {
     const ext = getExtension(data.filename);
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-3 bg-white border-b border-slate-100 flex items-center gap-4 text-xs font-semibold text-slate-400 shrink-0">
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md uppercase">{ext}</span>
+            <div className="p-3 bg-white border-b border-zinc-100 flex items-center gap-4 text-xs font-semibold text-zinc-400 shrink-0">
+                <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md uppercase">{ext}</span>
                 <span>{data.metadata?.total_lines} lines</span>
                 <span>{formatBytes(data.file_size)}</span>
                 {data.metadata?.json_type && <span className="px-2.5 py-1 bg-amber-50 text-amber-600 rounded-md">JSON {data.metadata.json_type}</span>}
@@ -238,8 +238,8 @@ const TextPreview = ({ data }: { data: any }) => {
                 <div className="p-0 font-mono text-[12px] leading-[1.8]">
                     {lines.map((line: string, i: number) => (
                         <div key={i} className="flex hover:bg-white/5 transition-colors">
-                            <span className="w-14 text-right text-slate-600 select-none px-3 py-0 border-r border-slate-700/50 shrink-0">{i + 1}</span>
-                            <span className="px-4 py-0 text-slate-300 whitespace-pre-wrap break-all">{line || ' '}</span>
+                            <span className="w-14 text-right text-zinc-600 select-none px-3 py-0 border-r border-zinc-700/50 shrink-0">{i + 1}</span>
+                            <span className="px-4 py-0 text-zinc-300 whitespace-pre-wrap break-all">{line || ' '}</span>
                         </div>
                     ))}
                 </div>
@@ -254,45 +254,45 @@ const PresentationPreview = ({ data }: { data: any }) => {
     const slide = data.pages[currentSlide];
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-3 bg-white border-b border-slate-100 flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-4 text-xs font-semibold text-slate-400">
-                    <span className="px-2.5 py-1 bg-orange-50 text-orange-600 rounded-md">{data.metadata?.num_slides} slides</span>
+            <div className="p-3 bg-white border-b border-zinc-100 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-4 text-xs font-semibold text-zinc-400">
+                    <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md">{data.metadata?.num_slides} slides</span>
                     {data.metadata?.slide_dimensions && <span>{data.metadata.slide_dimensions}</span>}
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="outline" size="icon" className="h-7 w-7" disabled={currentSlide === 0} onClick={() => setCurrentSlide(prev => prev - 1)}>
                         <ChevronLeft size={14} />
                     </Button>
-                    <span className="text-xs font-bold text-slate-600 min-w-[60px] text-center">{currentSlide + 1} / {data.pages.length}</span>
+                    <span className="text-xs font-bold text-zinc-600 min-w-[60px] text-center">{currentSlide + 1} / {data.pages.length}</span>
                     <Button variant="outline" size="icon" className="h-7 w-7" disabled={currentSlide === data.pages.length - 1} onClick={() => setCurrentSlide(prev => prev + 1)}>
                         <ChevronRight size={14} />
                     </Button>
                 </div>
             </div>
-            <ScrollArea className="flex-1 bg-slate-100">
+            <ScrollArea className="flex-1 bg-zinc-100">
                 <div className="p-8 flex justify-center">
-                    <div className="bg-white rounded-2xl shadow-2xl ring-1 ring-black/5 w-full max-w-3xl aspect-[16/9] p-12 flex flex-col justify-center">
+                    <div className="bg-white rounded-xl shadow-xl ring-1 ring-black/5 w-full max-w-3xl aspect-[16/9] p-12 flex flex-col justify-center">
                         <div className="space-y-6">
                             {slide.title && (
-                                <h2 className="text-3xl font-black text-slate-900 tracking-tight">{slide.title}</h2>
+                                <h2 className="text-3xl font-black text-zinc-900 tracking-tight">{slide.title}</h2>
                             )}
                             {slide.content?.map((text: string, i: number) => (
-                                <p key={i} className="text-slate-600 text-lg leading-relaxed">{text}</p>
+                                <p key={i} className="text-zinc-600 text-lg leading-relaxed">{text}</p>
                             ))}
                             {!slide.title && !slide.content?.length && (
-                                <p className="text-slate-300 text-center italic text-lg">Slide {slide.slide_number} — No text content</p>
+                                <p className="text-zinc-300 text-center italic text-lg">Slide {slide.slide_number} — No text content</p>
                             )}
                         </div>
                         {slide.notes && (
-                            <div className="mt-auto pt-6 border-t border-slate-100">
-                                <p className="text-xs text-slate-400"><span className="font-bold">Notes:</span> {slide.notes}</p>
+                            <div className="mt-auto pt-6 border-t border-zinc-100">
+                                <p className="text-xs text-zinc-400"><span className="font-bold">Notes:</span> {slide.notes}</p>
                             </div>
                         )}
                     </div>
                 </div>
             </ScrollArea>
             {/* Slide thumbnails */}
-            <div className="p-3 bg-white border-t border-slate-100 shrink-0">
+            <div className="p-3 bg-white border-t border-zinc-100 shrink-0">
                 <ScrollArea className="w-full" style={{ height: 64 }}>
                     <div className="flex gap-2">
                         {data.pages.map((s: any, i: number) => (
@@ -300,8 +300,8 @@ const PresentationPreview = ({ data }: { data: any }) => {
                                 key={i}
                                 onClick={() => setCurrentSlide(i)}
                                 className={`shrink-0 w-20 h-14 rounded-lg border-2 transition-all flex items-center justify-center text-[9px] font-bold ${i === currentSlide
-                                    ? 'border-orange-500 bg-orange-50 text-orange-600'
-                                    : 'border-slate-200 bg-slate-50 text-slate-400 hover:border-slate-300'
+                                    ? 'border-zinc-900 bg-zinc-100 text-zinc-900'
+                                    : 'border-zinc-200 bg-zinc-50 text-zinc-400 hover:border-zinc-300'
                                     }`}
                             >
                                 {s.title ? s.title.substring(0, 12) : `Slide ${i + 1}`}
@@ -319,9 +319,9 @@ const DocumentPreview = ({ data }: { data: any }) => {
     const doc = data.pages[0];
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-3 bg-white border-b border-slate-100 flex items-center gap-4 text-xs font-semibold text-slate-400 shrink-0">
-                <span className="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-md">{data.metadata?.num_paragraphs} paragraphs</span>
-                {data.metadata?.num_tables > 0 && <span className="px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-md">{data.metadata.num_tables} tables</span>}
+            <div className="p-3 bg-white border-b border-zinc-100 flex items-center gap-4 text-xs font-semibold text-zinc-400 shrink-0">
+                <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md">{data.metadata?.num_paragraphs} paragraphs</span>
+                {data.metadata?.num_tables > 0 && <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md">{data.metadata.num_tables} tables</span>}
                 {data.metadata?.title && <span>{data.metadata.title}</span>}
                 {data.metadata?.author && <span>by {data.metadata.author}</span>}
             </div>
@@ -330,24 +330,24 @@ const DocumentPreview = ({ data }: { data: any }) => {
                     {doc.paragraphs?.map((para: any, i: number) => (
                         <div key={i}>
                             {para.is_heading ? (
-                                <h3 className="text-xl font-bold text-slate-900 mt-6 mb-2">{para.text}</h3>
+                                <h3 className="text-xl font-bold text-zinc-900 mt-6 mb-2">{para.text}</h3>
                             ) : (
-                                <p className="text-slate-600 leading-relaxed text-[15px]">{para.text}</p>
+                                <p className="text-zinc-600 leading-relaxed text-[15px]">{para.text}</p>
                             )}
                         </div>
                     ))}
                     {doc.tables?.map((table: any, ti: number) => (
-                        <div key={`table-${ti}`} className="my-6 rounded-xl border border-slate-200 overflow-hidden">
-                            <div className="px-4 py-2 bg-slate-50 text-xs font-bold text-slate-500 uppercase tracking-widest">
+                        <div key={`table-${ti}`} className="my-6 rounded-lg border border-zinc-200 overflow-hidden">
+                            <div className="px-4 py-2 bg-zinc-50 text-xs font-bold text-zinc-500 uppercase tracking-widest">
                                 Table {ti + 1} — {table.num_rows} rows × {table.num_cols} columns
                             </div>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <tbody>
                                         {table.sample_rows?.slice(0, 20).map((row: string[], ri: number) => (
-                                            <tr key={ri} className={ri === 0 ? 'bg-slate-50 font-semibold' : 'hover:bg-slate-50/50'}>
+                                            <tr key={ri} className={ri === 0 ? 'bg-zinc-50 font-semibold' : 'hover:bg-zinc-50/50'}>
                                                 {row.map((cell: string, ci: number) => (
-                                                    <td key={ci} className="px-4 py-2 border-b border-slate-100 text-slate-600">{cell}</td>
+                                                    <td key={ci} className="px-4 py-2 border-b border-zinc-100 text-zinc-600">{cell}</td>
                                                 ))}
                                             </tr>
                                         ))}
@@ -368,26 +368,26 @@ const DatabasePreview = ({ data }: { data: any }) => {
     const table = data.pages[activeTable];
     return (
         <div className="flex-1 flex flex-col overflow-hidden">
-            <div className="p-3 bg-white border-b border-slate-100 flex items-center gap-4 text-xs font-semibold text-slate-400 shrink-0">
-                <span className="px-2.5 py-1 bg-cyan-50 text-cyan-600 rounded-md">{data.metadata?.num_tables} tables</span>
+            <div className="p-3 bg-white border-b border-zinc-100 flex items-center gap-4 text-xs font-semibold text-zinc-400 shrink-0">
+                <span className="px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-md">{data.metadata?.num_tables} tables</span>
                 <span>SQLite Database</span>
             </div>
             <div className="flex flex-1 overflow-hidden">
                 {/* Table list sidebar */}
-                <div className="w-48 bg-slate-50 border-r border-slate-100 overflow-y-auto shrink-0">
+                <div className="w-48 bg-zinc-50 border-r border-zinc-100 overflow-y-auto shrink-0">
                     <div className="p-2">
                         {data.pages.map((t: any, i: number) => (
                             <button
                                 key={t.name}
                                 onClick={() => setActiveTable(i)}
                                 className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-all mb-0.5 ${i === activeTable
-                                    ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/20'
-                                    : 'text-slate-600 hover:bg-white hover:shadow-sm'
+                                    ? 'bg-zinc-900 text-white shadow-lg shadow-zinc-900/10'
+                                    : 'text-zinc-600 hover:bg-white hover:shadow-sm'
                                     }`}
                             >
                                 <div className="flex items-center justify-between">
                                     <span className="truncate">{t.name}</span>
-                                    <span className={`text-[9px] ${i === activeTable ? 'text-cyan-200' : 'text-slate-400'}`}>{t.row_count}</span>
+                                    <span className={`text-[9px] ${i === activeTable ? 'text-zinc-400' : 'text-zinc-400'}`}>{t.row_count}</span>
                                 </div>
                             </button>
                         ))}
@@ -395,20 +395,20 @@ const DatabasePreview = ({ data }: { data: any }) => {
                 </div>
                 {/* Table data */}
                 <div className="flex-1 flex flex-col overflow-hidden">
-                    <div className="p-3 bg-slate-50/50 border-b border-slate-100 flex items-center gap-4 text-xs shrink-0">
-                        <span className="font-bold text-slate-700">{table.name}</span>
-                        <span className="text-slate-400">{table.row_count} rows</span>
-                        <span className="text-slate-400">{table.columns?.length} columns</span>
+                    <div className="p-3 bg-zinc-50/50 border-b border-zinc-100 flex items-center gap-4 text-xs shrink-0">
+                        <span className="font-bold text-zinc-700">{table.name}</span>
+                        <span className="text-zinc-400">{table.row_count} rows</span>
+                        <span className="text-zinc-400">{table.columns?.length} columns</span>
                     </div>
                     <ScrollArea className="flex-1 bg-white">
                         <Table>
-                            <TableHeader className="bg-slate-50/80 sticky top-0 z-10">
+                            <TableHeader className="bg-zinc-50/80 sticky top-0 z-10">
                                 <TableRow>
                                     {table.columns?.map((col: any) => (
-                                        <TableHead key={col.name} className="font-bold text-slate-900 whitespace-nowrap px-4 py-2.5">
+                                        <TableHead key={col.name} className="font-bold text-zinc-900 whitespace-nowrap px-4 py-2.5">
                                             <div className="flex flex-col">
                                                 <span>{col.name}</span>
-                                                <span className="text-[9px] text-slate-400 font-normal uppercase">{col.type}</span>
+                                                <span className="text-[9px] text-zinc-400 font-normal uppercase">{col.type}</span>
                                             </div>
                                         </TableHead>
                                     ))}
@@ -416,10 +416,10 @@ const DatabasePreview = ({ data }: { data: any }) => {
                             </TableHeader>
                             <TableBody>
                                 {table.sample_data?.map((row: any, i: number) => (
-                                    <TableRow key={i} className="hover:bg-blue-50/30">
+                                    <TableRow key={i} className="hover:bg-zinc-50/30">
                                         {table.columns?.map((col: any) => (
-                                            <TableCell key={col.name} className="text-slate-600 whitespace-nowrap font-mono text-[11px] px-4 py-2 border-r border-slate-100/30 last:border-0">
-                                                {row[col.name] === null ? <span className="text-slate-300 italic">null</span> : String(row[col.name])}
+                                            <TableCell key={col.name} className="text-zinc-600 whitespace-nowrap font-mono text-[11px] px-4 py-2 border-r border-zinc-100/30 last:border-0">
+                                                {row[col.name] === null ? <span className="text-zinc-300 italic">null</span> : String(row[col.name])}
                                             </TableCell>
                                         ))}
                                     </TableRow>
@@ -435,14 +435,14 @@ const DatabasePreview = ({ data }: { data: any }) => {
 
 const UnsupportedPreview = ({ data, fileId }: { data: any; fileId: string }) => (
     <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
-        <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-slate-200">
-            <FileSearch className="text-slate-400 w-10 h-10" />
+        <div className="w-20 h-20 bg-zinc-100 rounded-2xl flex items-center justify-center mb-6 ring-1 ring-zinc-200">
+            <FileSearch className="text-zinc-400 w-10 h-10" />
         </div>
-        <h3 className="text-xl font-bold text-slate-900">Preview Not Available</h3>
-        <p className="text-slate-500 mt-2 max-w-sm">
+        <h3 className="text-xl font-bold text-zinc-900">Preview Not Available</h3>
+        <p className="text-zinc-500 mt-2 max-w-sm">
             {data?.metadata?.message || "This file format doesn't support in-browser preview. Download it to view locally."}
         </p>
-        <Button className="mt-8" variant="secondary" asChild>
+        <Button className="mt-8 bg-zinc-900 text-white" asChild>
             <a href={fileApi.getDownloadUrl(fileId)} download>
                 <Download className="mr-2 h-4 w-4" />
                 Download File
@@ -638,7 +638,7 @@ const FileManager = () => {
     };
 
     const getFileIcon = (file: FileMetadata) => {
-        if (file.is_folder) return <Folder className="text-blue-500 fill-blue-500/10" size={20} />;
+        if (file.is_folder) return <Folder className="text-zinc-800 fill-zinc-200" size={20} />;
         const config = getFileConfig(file.filename);
         return <span className={config.color}>{config.icon}</span>;
     };
@@ -648,11 +648,11 @@ const FileManager = () => {
             table: 'bg-emerald-50 text-emerald-600 ring-emerald-200',
             image: 'bg-purple-50 text-purple-600 ring-purple-200',
             pdf: 'bg-rose-50 text-rose-600 ring-rose-200',
-            text: 'bg-slate-100 text-slate-600 ring-slate-200',
+            text: 'bg-zinc-100 text-zinc-600 ring-zinc-200',
             presentation: 'bg-orange-50 text-orange-600 ring-orange-200',
             document: 'bg-blue-50 text-blue-600 ring-blue-200',
             database: 'bg-cyan-50 text-cyan-600 ring-cyan-200',
-            unsupported: 'bg-slate-100 text-slate-400 ring-slate-200',
+            unsupported: 'bg-zinc-100 text-zinc-400 ring-zinc-200',
         };
         return colors[type] || colors.unsupported;
     };
@@ -674,16 +674,16 @@ const FileManager = () => {
 
     return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6 border-slate-200/60">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6 border-zinc-200">
                 <div className="space-y-1">
-                    <h1 className="text-3xl font-bold tracking-tight text-slate-900 font-display">Storage Manager</h1>
+                    <h1 className="text-3xl font-bold tracking-tight text-zinc-900 font-display">Storage Manager</h1>
                     <Breadcrumb>
                         <BreadcrumbList>
                             {breadcrumbs.map((b, i) => (
                                 <React.Fragment key={b.name + i}>
                                     <BreadcrumbItem>
                                         <BreadcrumbLink
-                                            className="cursor-pointer hover:text-blue-600 transition-colors"
+                                            className="cursor-pointer hover:text-zinc-900 transition-colors"
                                             onClick={() => navigateToFolder(b.id, b.name)}
                                         >
                                             {b.name}
@@ -699,7 +699,7 @@ const FileManager = () => {
                     <Button
                         variant="outline"
                         onClick={() => setShowNewFolder(true)}
-                        className="bg-white hover:bg-slate-50 border-slate-200"
+                        className="bg-white hover:bg-zinc-50 border-zinc-200"
                     >
                         <Plus className="mr-2 h-4 w-4" />
                         New Folder
@@ -711,7 +711,7 @@ const FileManager = () => {
                         onChange={handleUpload}
                         disabled={uploading}
                     />
-                    <Button asChild variant="default" className="shadow-lg shadow-blue-600/20 active:scale-95 transition-all">
+                    <Button asChild variant="default" className="shadow-lg shadow-zinc-900/10 active:scale-95 transition-all bg-zinc-900 text-white hover:bg-zinc-800">
                         <label htmlFor="file-upload" className="cursor-pointer">
                             {uploading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Upload className="mr-2 h-4 w-4" />}
                             {uploading ? 'Uploading...' : 'Upload File'}
@@ -720,45 +720,45 @@ const FileManager = () => {
                 </div>
             </div>
 
-            <Card className="border-slate-200/60 shadow-sm overflow-hidden bg-white/40 backdrop-blur-md">
+            <Card className="border-zinc-200 shadow-sm overflow-hidden bg-white/40 backdrop-blur-md">
                 <CardContent className="p-0">
                     {loading ? (
-                        <div className="h-64 flex flex-col items-center justify-center text-slate-400 gap-4">
-                            <Loader2 className="animate-spin h-8 w-8 text-blue-600" />
+                        <div className="h-64 flex flex-col items-center justify-center text-zinc-400 gap-4">
+                            <Loader2 className="animate-spin h-8 w-8 text-zinc-900" />
                             <p className="text-sm font-medium">Fetching contents...</p>
                         </div>
                     ) : files.length === 0 ? (
                         <div className="h-80 flex flex-col items-center justify-center text-center p-8">
-                            <div className="w-16 h-16 bg-slate-100/80 rounded-full flex items-center justify-center mb-4 ring-8 ring-slate-50">
-                                <FolderOpen className="text-slate-400 w-8 h-8" />
+                            <div className="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mb-4 ring-8 ring-zinc-50">
+                                <FolderOpen className="text-zinc-400 w-8 h-8" />
                             </div>
-                            <h3 className="text-lg font-semibold text-slate-900">This folder is empty</h3>
-                            <p className="text-slate-500 text-sm max-w-[280px] mt-2">
+                            <h3 className="text-lg font-semibold text-zinc-900">This folder is empty</h3>
+                            <p className="text-zinc-500 text-sm max-w-[280px] mt-2">
                                 Start by uploading files or creating subfolders to organize your data.
                             </p>
                         </div>
                     ) : (
                         <div className="relative overflow-x-auto">
                             <Table>
-                                <TableHeader className="bg-slate-50/50">
+                                <TableHeader className="bg-zinc-50/50">
                                     <TableRow>
-                                        <TableHead className="w-[45%]">Name</TableHead>
-                                        <TableHead>Size</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Modified</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
+                                        <TableHead className="w-[45%] text-zinc-500">Name</TableHead>
+                                        <TableHead className="text-zinc-500">Size</TableHead>
+                                        <TableHead className="text-zinc-500">Type</TableHead>
+                                        <TableHead className="text-zinc-500">Modified</TableHead>
+                                        <TableHead className="text-right text-zinc-500">Actions</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {files.map((file) => (
                                         <TableRow
                                             key={file.id}
-                                            className="group hover:bg-slate-50/80 transition-all cursor-default"
+                                            className="group hover:bg-zinc-50/80 transition-all cursor-default"
                                             onDoubleClick={() => file.is_folder ? navigateToFolder(file.id, file.filename) : handlePreview(file)}
                                         >
                                             <TableCell>
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2.5 bg-white rounded-lg border border-slate-100 shadow-sm group-hover:border-blue-100 transition-colors">
+                                                    <div className="p-2.5 bg-white rounded-lg border border-zinc-100 shadow-sm group-hover:border-zinc-200 transition-colors">
                                                         {getFileIcon(file)}
                                                     </div>
                                                     <div className="flex flex-col flex-1">
@@ -775,11 +775,11 @@ const FileManager = () => {
                                                                     }}
                                                                     onBlur={() => handleRename(file)}
                                                                 />
-                                                                {!file.is_folder && <span className="text-xs text-slate-400">{getExtension(file.filename)}</span>}
+                                                                {!file.is_folder && <span className="text-xs text-zinc-400">{getExtension(file.filename)}</span>}
                                                             </div>
                                                         ) : (
                                                             <span
-                                                                className="font-semibold text-slate-800 tracking-tight cursor-pointer hover:text-blue-600 truncate max-w-[200px]"
+                                                                className="font-semibold text-zinc-800 tracking-tight cursor-pointer hover:text-zinc-900 truncate max-w-[200px]"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     startEditing(file);
@@ -789,13 +789,13 @@ const FileManager = () => {
                                                                 {file.filename}
                                                             </span>
                                                         )}
-                                                        <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">
+                                                        <span className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
                                                             {file.is_folder ? 'Folder' : getFileConfig(file.filename).label}
                                                         </span>
                                                     </div>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-slate-500 font-mono text-xs">
+                                            <TableCell className="text-zinc-500 font-mono text-xs">
                                                 {formatBytes(file.size)}
                                             </TableCell>
                                             <TableCell>
@@ -818,7 +818,7 @@ const FileManager = () => {
                                                     </span>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-slate-500 text-xs font-medium">{formatDate(file.created_at)}</TableCell>
+                                            <TableCell className="text-zinc-500 text-xs font-medium">{formatDate(file.created_at)}</TableCell>
                                             <TableCell className="text-right">
                                                 <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     {file.is_folder ? (
@@ -826,7 +826,7 @@ const FileManager = () => {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-8 w-8 text-blue-600 hover:bg-blue-50"
+                                                                className="h-8 w-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                                                                 onClick={() => navigateToFolder(file.id, file.filename)}
                                                             >
                                                                 <ChevronRight className="h-4 w-4" />
@@ -834,7 +834,7 @@ const FileManager = () => {
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
-                                                                className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50"
+                                                                className="h-8 w-8 text-zinc-400 hover:text-red-600 hover:bg-red-50"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     handleDelete(file);
@@ -847,7 +847,7 @@ const FileManager = () => {
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild>
                                                                 <Button variant="ghost" size="icon" className="h-8 w-8">
-                                                                    <MoreVertical className="h-4 w-4 text-slate-400" />
+                                                                    <MoreVertical className="h-4 w-4 text-zinc-400" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" className="w-48">
@@ -907,7 +907,7 @@ const FileManager = () => {
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setShowNewFolder(false)}>Cancel</Button>
-                        <Button onClick={handleCreateFolder} disabled={creatingFolder || !newFolderName}>
+                        <Button onClick={handleCreateFolder} disabled={creatingFolder || !newFolderName} className="bg-zinc-900 text-white hover:bg-zinc-800">
                             {creatingFolder && <Loader2 className="animate-spin mr-2 h-4 w-4" />}
                             Create Folder
                         </Button>
@@ -917,22 +917,22 @@ const FileManager = () => {
 
             {/* Universal Preview Modal */}
             <Dialog open={showPreview} onOpenChange={setShowPreview}>
-                <DialogContent className="max-w-6xl w-[95vw] h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl border-slate-200/60">
-                    <DialogHeader className="p-5 pb-4 border-b border-slate-100 bg-white/50 backdrop-blur-md shrink-0">
+                <DialogContent className="max-w-6xl w-[95vw] h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl border-zinc-200/60 bg-white">
+                    <DialogHeader className="p-5 pb-4 border-b border-zinc-100 bg-white/50 backdrop-blur-md shrink-0">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 bg-blue-50 rounded-lg border border-blue-100">
+                                <div className="p-2.5 bg-zinc-50 rounded-lg border border-zinc-100">
                                     {activeFile && getFileIcon(activeFile)}
                                 </div>
                                 <div>
-                                    <DialogTitle className="text-lg font-bold text-slate-900 leading-none">
+                                    <DialogTitle className="text-lg font-bold text-zinc-900 leading-none">
                                         {activeFile?.filename}
                                     </DialogTitle>
-                                    <DialogDescription className="mt-1 flex items-center gap-2 text-xs font-medium text-slate-400">
+                                    <DialogDescription className="mt-1 flex items-center gap-2 text-xs font-medium text-zinc-400">
                                         <span>{formatBytes(activeFile?.size || 0)}</span>
                                         {previewData?.preview_type && (
                                             <>
-                                                <span className="w-1 h-1 rounded-full bg-slate-200" />
+                                                <span className="w-1 h-1 rounded-full bg-zinc-200" />
                                                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ring-1 ring-inset ${getPreviewTypeColor(previewData.preview_type)}`}>
                                                     {previewData.preview_type}
                                                 </span>
@@ -952,11 +952,11 @@ const FileManager = () => {
                         </div>
                     </DialogHeader>
 
-                    <div className="flex-1 bg-slate-50/50 overflow-hidden flex flex-col">
+                    <div className="flex-1 bg-zinc-50/50 overflow-hidden flex flex-col">
                         {previewLoading ? (
-                            <div className="flex-1 flex flex-col items-center justify-center text-slate-400 gap-4">
-                                <div className="w-12 h-12 rounded-full border-4 border-blue-100 border-t-blue-600 animate-spin" />
-                                <p className="font-semibold text-slate-500 animate-pulse">Generating preview...</p>
+                            <div className="flex-1 flex flex-col items-center justify-center text-zinc-400 gap-4">
+                                <div className="w-12 h-12 rounded-full border-4 border-zinc-200 border-t-zinc-900 animate-spin" />
+                                <p className="font-semibold text-zinc-500 animate-pulse">Generating preview...</p>
                             </div>
                         ) : (
                             renderPreview()
