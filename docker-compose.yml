@@ -90,6 +90,8 @@ services:
       - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
       - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
       - MINIO_BUCKET_RAW=raw-files
+      - JWT_SECRET=${JWT_SECRET:-secret}
+      - JWT_ALGORITHM=HS256
     depends_on:
       - postgres
       - minio

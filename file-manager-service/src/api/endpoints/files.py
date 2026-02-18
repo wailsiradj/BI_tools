@@ -15,6 +15,7 @@ from src.db.models import FileMetadata
 from src.schemas import file as file_schema
 from src.services.minio_client import minio_client, MinioClient
 from src.core.config import settings
+from src.api import deps
 
 router = APIRouter()
 
@@ -425,7 +426,8 @@ async def upload_file(
     file: UploadFile = File(...),
     workspace_id: str = Form(...),
     parent_id: Optional[str] = Form(None),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
     # 1. Read file content
     contents = await file.read()
@@ -462,7 +464,8 @@ async def upload_file(
 @router.post("/folders", response_model=file_schema.FileMetadata)
 def create_folder(
     folder: file_schema.FolderCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
     db_folder = FileMetadata(
         id=str(uuid.uuid4()),
@@ -482,7 +485,8 @@ def create_folder(
 def list_files(
     workspace_id: str,
     parent_id: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
     query = db.query(FileMetadata).filter(FileMetadata.workspace_id == workspace_id)
     
@@ -514,7 +518,8 @@ def calculate_folder_size(folder_id: str, db: Session) -> int:
 @router.get("/{file_id}/download")
 def download_file(
     file_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
     db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
     if not db_file or db_file.is_folder:
@@ -535,7 +540,8 @@ def download_file(
 @router.delete("/{file_id}")
 def delete_file(
     file_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:manage"]))
 ):
     db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
     if not db_file:
@@ -567,7 +573,8 @@ def _delete_item_recursive(item: FileMetadata, db: Session):
 def update_file(
     file_id: str,
     file_update: file_schema.FileUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
     db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
     if not db_file:
@@ -594,7 +601,8 @@ def update_file(
 @router.get("/{file_id}/preview", response_model=file_schema.FilePreviewUniversal)
 def get_file_preview(
     file_id: str,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
     """Universal file preview endpoint supporting 15+ formats."""
     db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()

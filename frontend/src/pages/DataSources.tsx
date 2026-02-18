@@ -97,66 +97,69 @@ const DataSources = () => {
                                 Connect to an external database to import and sync data.
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="py-4 space-y-4">
-                            <div>
-                                <Label className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3 block">Database Type</Label>
-                                <div className="grid grid-cols-5 gap-2">
-                                    {dbTypes.map(db => (
-                                        <button
-                                            key={db.name}
-                                            onClick={() => setSelectedDbType(db.name)}
-                                            className={cn(
-                                                "flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all text-center",
-                                                selectedDbType === db.name
-                                                    ? "border-zinc-900 bg-zinc-50 shadow-sm"
-                                                    : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
-                                            )}
-                                        >
-                                            <span className="text-xl">{db.icon}</span>
-                                            <span className="text-[10px] font-bold text-zinc-600">{db.name}</span>
-                                        </button>
-                                    ))}
+                        <form onSubmit={(e) => { e.preventDefault(); /* handle connect */ }}>
+                            <div className="py-4 space-y-4">
+                                <div>
+                                    <Label className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3 block">Database Type</Label>
+                                    <div className="grid grid-cols-5 gap-2">
+                                        {dbTypes.map(db => (
+                                            <button
+                                                key={db.name}
+                                                type="button"
+                                                onClick={() => setSelectedDbType(db.name)}
+                                                className={cn(
+                                                    "flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-all text-center",
+                                                    selectedDbType === db.name
+                                                        ? "border-zinc-900 bg-zinc-50 shadow-sm"
+                                                        : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50"
+                                                )}
+                                            >
+                                                <span className="text-xl">{db.icon}</span>
+                                                <span className="text-[10px] font-bold text-zinc-600">{db.name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <div>
+                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Connection Name</Label>
+                                        <Input placeholder="e.g. Production Database" className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div className="col-span-2">
+                                            <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Host</Label>
+                                            <Input placeholder="hostname or IP" className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Port</Label>
+                                            <Input placeholder={selectedDbType ? String(dbTypes.find(d => d.name === selectedDbType)?.defaultPort) : '5432'} className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Database Name</Label>
+                                        <Input placeholder="database name" className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Username</Label>
+                                            <Input placeholder="username" autoComplete="username" className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                        </div>
+                                        <div>
+                                            <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Password</Label>
+                                            <Input type="password" placeholder="••••••••" autoComplete="current-password" className="h-9 bg-white border-zinc-200 rounded-lg" />
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-                            <div className="space-y-3">
-                                <div>
-                                    <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Connection Name</Label>
-                                    <Input placeholder="e.g. Production Database" className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                </div>
-                                <div className="grid grid-cols-3 gap-3">
-                                    <div className="col-span-2">
-                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Host</Label>
-                                        <Input placeholder="hostname or IP" className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                    </div>
-                                    <div>
-                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Port</Label>
-                                        <Input placeholder={selectedDbType ? String(dbTypes.find(d => d.name === selectedDbType)?.defaultPort) : '5432'} className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                    </div>
-                                </div>
-                                <div>
-                                    <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Database Name</Label>
-                                    <Input placeholder="database name" className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                </div>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Username</Label>
-                                        <Input placeholder="username" className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                    </div>
-                                    <div>
-                                        <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Password</Label>
-                                        <Input type="password" placeholder="••••••••" className="h-9 bg-white border-zinc-200 rounded-lg" />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <DialogFooter className="gap-2">
-                            <Button variant="outline" className="border-zinc-200 text-zinc-600 hover:bg-zinc-50">
-                                <Shield className="mr-2 h-4 w-4" /> Test Connection
-                            </Button>
-                            <Button className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold">
-                                Connect & Import
-                            </Button>
-                        </DialogFooter>
+                            <DialogFooter className="gap-2">
+                                <Button type="button" variant="outline" className="border-zinc-200 text-zinc-600 hover:bg-zinc-50">
+                                    <Shield className="mr-2 h-4 w-4" /> Test Connection
+                                </Button>
+                                <Button type="submit" className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold">
+                                    Connect & Import
+                                </Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </div>

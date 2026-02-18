@@ -162,28 +162,49 @@ const SettingsPage = () => {
                             <CardDescription className="text-xs text-zinc-500">Update your account password for enhanced security.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4 max-w-md">
-                            <div>
-                                <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Current Password</Label>
-                                <div className="relative">
-                                    <Input type={showPassword ? 'text' : 'password'} placeholder="••••••••" className="h-10 bg-white border-zinc-200 rounded-lg pr-10" />
-                                    <button onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600">
-                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                    </button>
+                            <form onSubmit={(e) => { e.preventDefault(); /* handle password update */ }} className="space-y-4">
+                                <div>
+                                    <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Current Password</Label>
+                                    <div className="relative">
+                                        <Input
+                                            type={showPassword ? 'text' : 'password'}
+                                            placeholder="••••••••"
+                                            autoComplete="current-password"
+                                            className="h-10 bg-white border-zinc-200 rounded-lg pr-10"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPassword(!showPassword)}
+                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
+                                        >
+                                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div>
-                                <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">New Password</Label>
-                                <Input type="password" placeholder="••••••••" className="h-10 bg-white border-zinc-200 rounded-lg" />
-                            </div>
-                            <div>
-                                <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Confirm New Password</Label>
-                                <Input type="password" placeholder="••••••••" className="h-10 bg-white border-zinc-200 rounded-lg" />
-                            </div>
-                            <div className="flex justify-end pt-2">
-                                <Button className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-lg">
-                                    <Key size={14} className="mr-2" /> Update Password
-                                </Button>
-                            </div>
+                                <div>
+                                    <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">New Password</Label>
+                                    <Input
+                                        type="password"
+                                        placeholder="••••••••"
+                                        autoComplete="new-password"
+                                        className="h-10 bg-white border-zinc-200 rounded-lg"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs font-bold text-zinc-500 mb-1.5 block">Confirm New Password</Label>
+                                    <Input
+                                        type="password"
+                                        placeholder="••••••••"
+                                        autoComplete="new-password"
+                                        className="h-10 bg-white border-zinc-200 rounded-lg"
+                                    />
+                                </div>
+                                <div className="flex justify-end pt-2">
+                                    <Button type="submit" className="bg-zinc-900 hover:bg-zinc-800 text-white font-bold rounded-lg">
+                                        <Key size={14} className="mr-2" /> Update Password
+                                    </Button>
+                                </div>
+                            </form>
                         </CardContent>
                     </Card>
 

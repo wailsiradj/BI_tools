@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../services/api';
 import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, Loader2, BarChart3, Shield, Zap, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, Loader2, BarChart3, Shield, Zap, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -156,68 +156,70 @@ const Login = () => {
                     </div>
 
                     {/* Email Form */}
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-6">
                         {error && (
                             <div className="p-3.5 bg-red-50 border border-red-100 text-red-600 text-sm rounded-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-1">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
                                 {error}
                             </div>
                         )}
-                        <div className="space-y-1.5">
-                            <Label htmlFor="email" className="text-xs font-semibold text-zinc-600 uppercase tracking-wider">Email Address</Label>
-                            <div className="relative group">
-                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    placeholder="name@company.com"
-                                    required
-                                    className="pl-11 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                />
+                        <div className="space-y-5">
+                            <div className="space-y-2">
+                                <Label htmlFor="email" className="text-xs font-semibold text-zinc-600 uppercase tracking-wider pl-1">Email Address</Label>
+                                <div className="relative group">
+                                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        placeholder="name@company.com"
+                                        required
+                                        autoComplete="email"
+                                        className="pl-11 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                    />
+                                </div>
                             </div>
-                        </div>
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="password" className="text-xs font-semibold text-zinc-600 uppercase tracking-wider">Password</Label>
-                                <a href="#" className="text-xs text-zinc-500 hover:text-zinc-900 transition-colors font-medium">Forgot?</a>
-                            </div>
-                            <div className="relative group">
-                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
-                                <Input
-                                    id="password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    required
-                                    placeholder="••••••••"
-                                    className="pl-11 pr-10 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition-colors"
-                                >
-                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                </button>
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between pl-1">
+                                    <Label htmlFor="password" title="password" className="text-xs font-semibold text-zinc-600 uppercase tracking-wider">Password</Label>
+                                    <a href="#" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 transition-colors">Forgot?</a>
+                                </div>
+                                <div className="relative group">
+                                    <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 group-focus-within:text-zinc-900 transition-colors" />
+                                    <Input
+                                        id="password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        required
+                                        placeholder="••••••••"
+                                        autoComplete="current-password"
+                                        className="pl-11 pr-10 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
+                                        value={password}
+                                        onChange={(e) => setPassword(e.target.value)}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-900 transition-colors"
+                                    >
+                                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         <Button
                             type="submit"
-                            className="w-full h-11 mt-2 bg-zinc-900 hover:bg-zinc-800 text-white font-bold shadow-lg shadow-zinc-900/20 rounded-xl transition-all active:scale-[0.98]"
+                            className="w-full h-11 bg-zinc-950 hover:bg-zinc-900 text-white font-bold rounded-xl shadow-lg shadow-zinc-950/20 active:scale-[0.98] transition-all disabled:opacity-50 disabled:scale-100"
                             disabled={loading}
                         >
                             {loading ? (
                                 <>
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                    Signing in...
+                                    Authenticating...
                                 </>
                             ) : (
-                                <>
-                                    Sign In <ArrowRight className="ml-2 h-4 w-4" />
-                                </>
+                                "Sign In"
                             )}
                         </Button>
                     </form>

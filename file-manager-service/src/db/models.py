@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, BigInteger
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, BigInteger, Table
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from sqlalchemy.orm import DeclarativeBase
@@ -39,3 +39,46 @@ class FileMetadata(Base):
     # For now, we assume they share the same DB "bi_platform".
     # So we COULD have FKs if we defined the other models here, but better to keep loose coupling 
     # or just store IDs. Storing IDs is safer for microservices separation later.
+
+# ---------------------------------------------------------------------------
+# Auth/RBAC Models (Sync with auth-service)
+# ---------------------------------------------------------------------------
+
+class Permission(Base):
+    __tablename__ = "permissions"
+    id = Column(String, primary_key=True, default=generate_uuid)
+    name = Column(String, unique=True, index=True)
+    description = Column(String)
+
+role_permissions = Table(
+    "role_permissions",
+    Base.metadata,
+    Column("role_id", ForeignKey("roles.id"), primary_key=True),
+    Column("permission_id", ForeignKey("permissions.id"), primary_key=True),
+)
+
+class Role(Base):
+    __tablename__ = "roles"
+    id = Column(String, primary_key=True, default=generate_uuid)
+    name = Column(String, index=True)
+    company_id = Column(String, index=True)
+    permissions = relationship("Permission", secondary=role_permissions)
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = {'extend_existing': True}
+    id = Column(String, primary_key=True, default=generate_uuid)
+    email = Column(String, unique=True, index=True)
+    full_name = Column(String)
+    role_id = Column(String, ForeignKey("roles.id"))
+    company_id = Column(String, index=True)
+    
+    role = relationship("Role")
+
+class UserWorkspaceRole(Base):
+    __tablename__ = "user_workspace_roles"
+    user_id = Column(String, ForeignKey("users.id"), primary_key=True)
+    workspace_id = Column(String, primary_key=True)
+    role_id = Column(String, ForeignKey("roles.id"), primary_key=True)
+    
+    role = relationship("Role")

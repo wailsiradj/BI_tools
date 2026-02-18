@@ -15,8 +15,19 @@ class UserCreate(UserBase):
     website: Optional[str] = None
     invitations: Optional[List[str]] = None
 
+class AdminUserCreate(BaseModel):
+    email: EmailStr
+    full_name: str
+    password: str
+    role_id: str
+    is_active: Optional[bool] = True
+
 class UserUpdate(UserBase):
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = None
     password: Optional[str] = None
+    role_id: Optional[str] = None
+    is_active: Optional[bool] = None
 
 class CompanyInfo(BaseModel):
     id: str

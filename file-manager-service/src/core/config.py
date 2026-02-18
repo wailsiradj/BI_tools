@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     # Database (for metadata)
     DATABASE_URL: str
     
+    # Auth
+    JWT_SECRET: str = "secret"
+    JWT_ALGORITHM: str = "HS256"
+    
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=True)
 
 settings = Settings()

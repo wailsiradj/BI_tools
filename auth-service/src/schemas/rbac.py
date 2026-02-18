@@ -21,6 +21,10 @@ class RoleBase(BaseModel):
 class RoleCreate(RoleBase):
     permission_ids: Optional[List[str]] = None
 
+class RoleUpdate(BaseModel):
+    name: Optional[str] = None
+    permission_ids: Optional[List[str]] = None
+
 class Role(RoleBase):
     id: str
     permissions: List[Permission] = []
@@ -41,3 +45,10 @@ class UserWorkspaceRole(UserWorkspaceRoleBase):
 
     class Config:
         from_attributes = True
+
+class WorkspacePermissionsUpdate(BaseModel):
+    workspace_id: str
+    role_id: str
+
+class UserWorkspacePermissionsUpdate(BaseModel):
+    assignments: List[WorkspacePermissionsUpdate]

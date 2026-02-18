@@ -129,17 +129,17 @@ const Register = () => {
                                     <button
                                         onClick={() => { if (isCompleted) setStep(s.id); }}
                                         className={`w-full flex items-center gap-4 p-3.5 rounded-xl transition-all duration-300 text-left ${isCurrent
-                                                ? 'bg-white/10 border border-white/10 shadow-lg shadow-black/20'
-                                                : isCompleted
-                                                    ? 'hover:bg-white/5 cursor-pointer'
-                                                    : 'opacity-40 cursor-default'
+                                            ? 'bg-white/10 border border-white/10 shadow-lg shadow-black/20'
+                                            : isCompleted
+                                                ? 'hover:bg-white/5 cursor-pointer'
+                                                : 'opacity-40 cursor-default'
                                             }`}
                                     >
                                         <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-all duration-300 ${isCurrent
-                                                ? 'bg-white text-zinc-900 shadow-md shadow-white/20'
-                                                : isCompleted
-                                                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                                                    : 'bg-white/5 text-zinc-600 border border-white/10'
+                                            ? 'bg-white text-zinc-900 shadow-md shadow-white/20'
+                                            : isCompleted
+                                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                                : 'bg-white/5 text-zinc-600 border border-white/10'
                                             }`}>
                                             {isCompleted ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                                         </div>
@@ -297,6 +297,7 @@ const Register = () => {
                                             name="full_name"
                                             placeholder="John Doe"
                                             required
+                                            autoComplete="name"
                                             className="pl-11 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
                                             value={formData.full_name}
                                             onChange={handleChange}
@@ -313,6 +314,7 @@ const Register = () => {
                                             type="email"
                                             placeholder="john@company.com"
                                             required
+                                            autoComplete="email"
                                             className="pl-11 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
                                             value={formData.email}
                                             onChange={handleChange}
@@ -329,6 +331,7 @@ const Register = () => {
                                             type={showPassword ? 'text' : 'password'}
                                             required
                                             placeholder="Min. 8 characters"
+                                            autoComplete="new-password"
                                             className="pl-11 pr-10 h-11 bg-zinc-50/50 border-zinc-200 text-zinc-900 focus:bg-white focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition-all rounded-xl font-medium"
                                             value={formData.password}
                                             onChange={handleChange}
@@ -479,8 +482,8 @@ const Register = () => {
                                                 type="button"
                                                 onClick={() => setFormData(prev => ({ ...prev, workspace_name: name }))}
                                                 className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all border ${formData.workspace_name === name
-                                                        ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
-                                                        : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'
+                                                    ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm'
+                                                    : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50'
                                                     }`}
                                             >
                                                 {name}
