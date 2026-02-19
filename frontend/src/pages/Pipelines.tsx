@@ -1,249 +1,213 @@
-import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-
-import { Progress } from '@/components/ui/progress';
+import React, { useState, useCallback, useEffect } from 'react';
+import ReactFlow, {
+    addEdge,
+    Background,
+    Controls,
+    MiniMap,
+    applyEdgeChanges,
+    applyNodeChanges,
+    type Node,
+    type Edge,
+    type Connection
+} from 'reactflow';
+import 'reactflow/dist/style.css';
+import { dataApi } from '../services/api';
 import {
-    Activity, Plus, Search, Play, Pause, CheckCircle2, XCircle,
-    ArrowRight, GitBranch, Loader2, MoreHorizontal
+    Play, Save, Plus, Database,
+    ArrowRight, Loader2, Settings,
+    Filter, Scissors, Type, Trash2
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
-type PipelineStatus = 'running' | 'completed' | 'failed' | 'draft' | 'paused';
-
-interface Pipeline {
-    id: string;
-    name: string;
-    description: string;
-    status: PipelineStatus;
-    nodes: number;
-    sourceDataset: string;
-    lastRun: string;
-    duration: string;
-    progress: number;
-    outputRows: string;
-}
-
-const mockPipelines: Pipeline[] = [
-    { id: '1', name: 'Sales Data Cleanup', description: 'Remove nulls, normalize dates, aggregate by region', status: 'completed', nodes: 6, sourceDataset: 'sales_Q4.csv', lastRun: '5 min ago', duration: '2m 14s', progress: 100, outputRows: '24.5k' },
-    { id: '2', name: 'Customer Segmentation', description: 'Filter, group by tier, calculate LTV scores', status: 'running', nodes: 8, sourceDataset: 'customers_export.xlsx', lastRun: 'Running now', duration: '1m 32s', progress: 67, outputRows: '—' },
-    { id: '3', name: 'Event Log Processing', description: 'Parse timestamps, deduplicate, pivot by category', status: 'failed', nodes: 4, sourceDataset: 'event_logs.json', lastRun: '1 hour ago', duration: '0m 45s', progress: 55, outputRows: '—' },
-    { id: '4', name: 'Inventory Merge Pipeline', description: 'Join warehouse and supplier tables, type cast quantities', status: 'completed', nodes: 5, sourceDataset: 'PostgreSQL: inventory', lastRun: '30 min ago', duration: '3m 08s', progress: 100, outputRows: '18.2k' },
-    { id: '5', name: 'HR Analytics Transform', description: 'Rename columns, split full names, filter active employees', status: 'draft', nodes: 3, sourceDataset: 'hr_records.csv', lastRun: 'Never', duration: '—', progress: 0, outputRows: '—' },
-    { id: '6', name: 'Financial Reconciliation', description: 'Cross-reference transactions, validate amounts, flag anomalies', status: 'paused', nodes: 7, sourceDataset: 'MySQL: transactions', lastRun: '2 hours ago', duration: '5m 22s', progress: 40, outputRows: '—' },
+const initialNodes: Node[] = [
+    {
+        id: '1',
+        type: 'input',
+        data: { label: 'Source Dataset' },
+        position: { x: 50, y: 50 },
+        style: { background: '#18181b', color: '#fff', borderRadius: '12px', padding: '10px', fontSize: '12px', fontWeight: 'bold' }
+    },
 ];
 
-const DataPipelines = () => {
-    const [pipelines] = useState<Pipeline[]>(mockPipelines);
-    const [search, setSearch] = useState('');
-    const [filter, setFilter] = useState<PipelineStatus | 'all'>('all');
+const Pipelines = () => {
+    const [nodes, setNodes] = useState<Node[]>(initialNodes);
+    const [edges, setEdges] = useState<Edge[]>([]);
+    const [datasets, setDatasets] = useState<any[]>([]);
+    const [selectedDataset, setSelectedDataset] = useState('');
+    const [isSaving, setIsSaving] = useState(false);
+    const [isExecuting, setIsExecuting] = useState(false);
+    const [pipelineName, setPipelineName] = useState('New Cleanup Pipeline');
 
-    const filtered = pipelines.filter(p => {
-        const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
-        const matchesFilter = filter === 'all' || p.status === filter;
-        return matchesSearch && matchesFilter;
-    });
+    useEffect(() => {
+        fetchDatasets();
+    }, []);
 
-    const statusConfig: Record<PipelineStatus, { label: string; color: string; textColor: string; bgColor: string; icon: typeof CheckCircle2 }> = {
-        running: { label: 'Running', color: 'bg-blue-500', textColor: 'text-blue-700', bgColor: 'bg-blue-50', icon: Loader2 },
-        completed: { label: 'Completed', color: 'bg-emerald-500', textColor: 'text-emerald-700', bgColor: 'bg-emerald-50', icon: CheckCircle2 },
-        failed: { label: 'Failed', color: 'bg-red-500', textColor: 'text-red-700', bgColor: 'bg-red-50', icon: XCircle },
-        draft: { label: 'Draft', color: 'bg-zinc-400', textColor: 'text-zinc-600', bgColor: 'bg-zinc-100', icon: GitBranch },
-        paused: { label: 'Paused', color: 'bg-amber-500', textColor: 'text-amber-700', bgColor: 'bg-amber-50', icon: Pause },
+    const fetchDatasets = async () => {
+        try {
+            const res = await dataApi.getDatasets();
+            setDatasets(res.data);
+        } catch (error) {
+            console.error("Failed to fetch datasets");
+        }
     };
 
-    const statusCounts = {
-        all: pipelines.length,
-        running: pipelines.filter(p => p.status === 'running').length,
-        completed: pipelines.filter(p => p.status === 'completed').length,
-        failed: pipelines.filter(p => p.status === 'failed').length,
-        draft: pipelines.filter(p => p.status === 'draft').length,
-        paused: pipelines.filter(p => p.status === 'paused').length,
+    const onNodesChange = useCallback(
+        (changes: any) => setNodes((nds) => applyNodeChanges(changes, nds)),
+        []
+    );
+    const onEdgesChange = useCallback(
+        (changes: any) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+        []
+    );
+    const onConnect = useCallback(
+        (params: Connection) => setEdges((eds) => addEdge(params, eds)),
+        []
+    );
+
+    const addTransformationNode = (type: string) => {
+        const newNode: Node = {
+            id: (nodes.length + 1).toString(),
+            data: { label: `${type.replace('_', ' ').toUpperCase()}` },
+            position: { x: 250, y: 50 + (nodes.length * 60) },
+            style: {
+                background: '#fff',
+                border: '2px solid #e4e4e7',
+                borderRadius: '12px',
+                padding: '10px',
+                fontSize: '11px',
+                fontWeight: 'bold',
+                color: '#27272a'
+            }
+        };
+        setNodes((nds) => nds.concat(newNode));
+    };
+
+    const handleSavePipeline = async () => {
+        if (!selectedDataset) return toast.error("Please select a target dataset");
+        setIsSaving(true);
+        try {
+            await dataApi.createPipeline({
+                name: pipelineName,
+                dataset_id: selectedDataset,
+                structure: { nodes, edges, steps: [] } // Steps will be derived from edges
+            });
+            toast.success("Pipeline saved successfully");
+        } catch (error) {
+            toast.error("Failed to save pipeline");
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const handleExecute = async () => {
+        // Implementation logic for execution trigger
+        toast.info("Execution engine triggered. Processing data...");
     };
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2">
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-widest border-zinc-200 text-zinc-600 bg-zinc-50">
-                            Processing Engine
-                        </Badge>
+        <div className="h-[calc(100vh-120px)] flex flex-col space-y-6 animate-in fade-in duration-500">
+            {/* Control Bar */}
+            <div className="flex items-center justify-between bg-white p-4 rounded-3xl border border-zinc-200 shadow-sm">
+                <div className="flex items-center gap-6">
+                    <div className="flex flex-col">
+                        <input
+                            value={pipelineName}
+                            onChange={(e) => setPipelineName(e.target.value)}
+                            className="text-lg font-black text-zinc-900 bg-transparent border-none focus:ring-0 p-0"
+                        />
+                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Pipeline Designer</span>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight text-zinc-900 font-display">
-                        Data Pipelines
-                    </h1>
-                    <p className="text-zinc-500 font-medium max-w-2xl">
-                        Build, manage, and monitor data transformation pipelines with drag-and-drop nodes.
-                    </p>
-                </div>
-                <Button className="rounded-lg font-bold bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm">
-                    <Plus className="mr-2 h-4 w-4" /> Create Pipeline
-                </Button>
-            </div>
-
-            {/* Stats Row */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-zinc-900">{pipelines.length}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Total</p>
-                            </div>
-                            <Activity className="text-zinc-200" size={28} />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-blue-600">{statusCounts.running}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Running</p>
-                            </div>
-                            <Loader2 className="text-blue-200 animate-spin" size={28} />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-emerald-600">{statusCounts.completed}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Completed</p>
-                            </div>
-                            <CheckCircle2 className="text-emerald-200" size={28} />
-                        </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-red-600">{statusCounts.failed}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Failed</p>
-                            </div>
-                            <XCircle className="text-red-200" size={28} />
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Search & Filter */}
-            <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1 max-w-md">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                    <Input
-                        placeholder="Search pipelines..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-10 h-10 bg-white border-zinc-200 rounded-lg"
-                    />
-                </div>
-                <div className="flex gap-1.5 flex-wrap">
-                    {(['all', 'running', 'completed', 'failed', 'draft', 'paused'] as const).map(status => (
-                        <Button
-                            key={status}
-                            variant={filter === status ? 'default' : 'outline'}
-                            size="sm"
-                            onClick={() => setFilter(status)}
-                            className={cn(
-                                "text-xs font-bold capitalize rounded-lg",
-                                filter === status ? "bg-zinc-900 text-white" : "border-zinc-200 text-zinc-500 hover:text-zinc-900"
-                            )}
+                    <div className="h-8 w-px bg-zinc-100" />
+                    <div className="flex items-center gap-3">
+                        <Label className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Dataset</Label>
+                        <select
+                            className="bg-zinc-50 border-none rounded-xl text-xs font-bold py-1.5 px-3 focus:ring-0 cursor-pointer"
+                            value={selectedDataset}
+                            onChange={(e) => setSelectedDataset(e.target.value)}
                         >
-                            {status} ({statusCounts[status]})
-                        </Button>
-                    ))}
+                            <option value="">Select Target...</option>
+                            {datasets.map(ds => (
+                                <option key={ds.id} value={ds.id}>{ds.name}</option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    <Button
+                        variant="outline"
+                        onClick={handleSavePipeline}
+                        disabled={isSaving}
+                        className="rounded-xl border-zinc-200 font-bold"
+                    >
+                        {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Save className="h-4 w-4 mr-2" />}
+                        Save Flow
+                    </Button>
+                    <Button
+                        onClick={handleExecute}
+                        className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl px-6 font-bold shadow-lg shadow-zinc-900/20"
+                    >
+                        <Play className="h-4 w-4 mr-2 fill-current" />
+                        Run Pipeline
+                    </Button>
                 </div>
             </div>
 
-            {/* Pipeline Cards */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {filtered.map(pipeline => {
-                    const status = statusConfig[pipeline.status];
-                    const StatusIcon = status.icon;
-                    return (
-                        <Card key={pipeline.id} className="border-zinc-200 hover:border-zinc-300 hover:shadow-lg transition-all duration-300 group bg-white overflow-hidden">
-                            <CardHeader className="pb-2">
-                                <div className="flex items-start justify-between">
-                                    <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                            <CardTitle className="text-base font-bold text-zinc-900">{pipeline.name}</CardTitle>
-                                            <span className={cn("px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1", status.bgColor, status.textColor)}>
-                                                <StatusIcon size={10} className={pipeline.status === 'running' ? 'animate-spin' : ''} />
-                                                {status.label}
-                                            </span>
-                                        </div>
-                                        <CardDescription className="text-xs text-zinc-500">{pipeline.description}</CardDescription>
-                                    </div>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-400 hover:text-zinc-900">
-                                        <MoreHorizontal size={16} />
-                                    </Button>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                {/* Progress Bar */}
-                                {pipeline.status !== 'draft' && (
-                                    <div className="space-y-1.5">
-                                        <div className="flex justify-between text-[10px] font-bold text-zinc-400">
-                                            <span>Progress</span>
-                                            <span>{pipeline.progress}%</span>
-                                        </div>
-                                        <Progress value={pipeline.progress} className="h-1.5" />
-                                    </div>
-                                )}
+            <div className="flex-1 flex gap-6 overflow-hidden">
+                {/* Node Toolbar */}
+                <div className="w-64 space-y-4 overflow-y-auto pr-2 custom-scrollbar">
+                    <h3 className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-2">Transformations</h3>
+                    <div className="grid gap-2">
+                        {[
+                            { id: 'rename_column', label: 'Rename Column', icon: <Type className="h-4 w-4" /> },
+                            { id: 'filter_rows', label: 'Filter Rows', icon: <Filter className="h-4 w-4" /> },
+                            { id: 'remove_nulls', label: 'Remove Nulls', icon: <Scissors className="h-4 w-4" /> },
+                            { id: 'group_by', label: 'Group By', icon: <Database className="h-4 w-4" /> },
+                        ].map(tool => (
+                            <Button
+                                key={tool.id}
+                                variant="outline"
+                                onClick={() => addTransformationNode(tool.id)}
+                                className="justify-start h-12 rounded-2xl border-zinc-100 hover:border-zinc-300 hover:bg-zinc-50 transition-all font-bold group"
+                            >
+                                <span className="p-2 bg-zinc-50 rounded-lg mr-3 group-hover:bg-white transition-colors">
+                                    {tool.icon}
+                                </span>
+                                {tool.label}
+                            </Button>
+                        ))}
+                    </div>
+                </div>
 
-                                {/* Info Grid */}
-                                <div className="grid grid-cols-4 gap-3 py-3 border-t border-zinc-100">
-                                    <div className="text-center">
-                                        <p className="text-sm font-black text-zinc-900">{pipeline.nodes}</p>
-                                        <p className="text-[9px] font-bold text-zinc-400 uppercase">Nodes</p>
-                                    </div>
-                                    <div className="text-center">
-                                        <p className="text-sm font-black text-zinc-900">{pipeline.duration}</p>
-                                        <p className="text-[9px] font-bold text-zinc-400 uppercase">Duration</p>
-                                    </div>
-                                    <div className="text-center">
-                                        <p className="text-sm font-black text-zinc-900">{pipeline.outputRows}</p>
-                                        <p className="text-[9px] font-bold text-zinc-400 uppercase">Rows</p>
-                                    </div>
-                                    <div className="text-center">
-                                        <p className="text-[10px] font-bold text-zinc-500">{pipeline.lastRun}</p>
-                                        <p className="text-[9px] font-bold text-zinc-400 uppercase">Last Run</p>
-                                    </div>
-                                </div>
-
-                                {/* Source & Actions */}
-                                <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-mono text-[10px] bg-zinc-100 px-2 py-0.5 rounded text-zinc-600 border border-zinc-200">
-                                            {pipeline.sourceDataset}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center gap-1">
-                                        {pipeline.status === 'draft' || pipeline.status === 'paused' ? (
-                                            <Button size="sm" className="h-7 text-xs font-bold bg-zinc-900 text-white hover:bg-zinc-800 rounded-md">
-                                                <Play size={12} className="mr-1" /> Run
-                                            </Button>
-                                        ) : (
-                                            <Button variant="outline" size="sm" className="h-7 text-xs font-bold text-zinc-600 border-zinc-200 hover:bg-zinc-50 rounded-md">
-                                                <ArrowRight size={12} className="mr-1" /> Open
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    );
-                })}
+                {/* Canvas */}
+                <div className="flex-1 bg-zinc-50 rounded-3xl border border-zinc-200 overflow-hidden relative group">
+                    <ReactFlow
+                        nodes={nodes}
+                        edges={edges}
+                        onNodesChange={onNodesChange}
+                        onEdgesChange={onEdgesChange}
+                        onConnect={onConnect}
+                        fitView
+                    >
+                        <Background color="#ccc" gap={20} />
+                        <Controls />
+                        <MiniMap
+                            nodeStrokeColor={(n) => {
+                                if (n.type === 'input') return '#18181b';
+                                return '#e4e4e7';
+                            }}
+                            nodeColor={(n) => {
+                                if (n.type === 'input') return '#18181b';
+                                return '#fff';
+                            }}
+                        />
+                    </ReactFlow>
+                </div>
             </div>
         </div>
     );
 };
 
-export default DataPipelines;
+export default Pipelines;

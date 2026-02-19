@@ -28,23 +28,24 @@ async def health_check():
 # Note: we catch-all for now or specific prefixes.
 # Prompt says: "Route traffic... Reverse proxy to services... Validate JWT"
 
+DATA_SERVICE_URL = os.getenv("DATA_SERVICE_URL", "http://bi_data_service:8000")
+
 @app.api_route("/api/v1/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "HEAD"])
 async def gateway_proxy(request: Request, path: str):
     print(f"Gateway received path: {path}")
-    # Simple routing logic
-    # In a real app, we might check permissions here or valid JWT
     
-    # Check if it's an auth request (login/register do not need JWT check)
-    if path.startswith("auth/") or path.startswith("login") or path.startswith("register"):
+    # 1. Auth/Login/Users/Company -> Auth Service
+    if any(path.startswith(p) for p in ["auth/", "login", "register", "users", "company"]):
         return await proxy_request(request, AUTH_SERVICE_URL)
         
+    # 2. Files -> File Manager Service
     if path.startswith("files"):
         return await proxy_request(request, FILE_MANAGER_URL)
         
-    # For other requests, we might want to validate JWT here or let the service do it.
-    # Microservices usually validate JWT at the service level too for security depth, 
-    # but Gateway can do a pre-check.
-    # For now, just forward to Auth Service (which also handles /me, /companies etc.)
-    # If we had other services, we'd switch on path.
+    # 3. Data/Datasets/Pipelines -> Data Service
+    if any(path.startswith(p) for p in ["datasets", "pipelines"]):
+        print(f"Proxying {path} to Data Service at {DATA_SERVICE_URL}")
+        return await proxy_request(request, DATA_SERVICE_URL)
     
+    # Default to Auth Service for other legacy routes
     return await proxy_request(request, AUTH_SERVICE_URL)

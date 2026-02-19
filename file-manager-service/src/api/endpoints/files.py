@@ -53,21 +53,45 @@ PREVIEW_TYPE_MAP = {
 def get_extension(filename: str) -> str:
     return filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
 
-def get_preview_type(filename: str) -> str:
+def get_preview_type(filename: str, content_type: Optional[str] = None) -> str:
     ext = get_extension(filename)
-    return PREVIEW_TYPE_MAP.get(ext, 'unsupported')
+    if ext in PREVIEW_TYPE_MAP:
+        return PREVIEW_TYPE_MAP[ext]
+    
+    # MIME-type fallback
+    if content_type:
+        content_type = content_type.lower()
+        if 'csv' in content_type or 'excel' in content_type or 'spreadsheet' in content_type:
+            return 'table'
+        if 'image/' in content_type:
+            return 'image'
+        if 'pdf' in content_type:
+            return 'pdf'
+        if 'text/' in content_type:
+            # If it's plain text and NO extension, it's very likely a data asset (CSV/TSV)
+            # Default to table for these to trigger the robust parser
+            if not ext and 'plain' in content_type:
+                return 'table'
+            return 'text'
+            
+    return 'unsupported'
 
 # ---------------------------------------------------------------------------
 # Format-specific preview handlers
 # ---------------------------------------------------------------------------
 
-def preview_table(data: bytes, filename: str) -> dict:
+def preview_table(data: bytes, filename: str, content_type: Optional[str] = None) -> dict:
     """Preview tabular data files (CSV, XLSX, Parquet, TSV)."""
     buffer = io.BytesIO(data)
     ext = get_extension(filename)
 
     try:
-        if ext in ('xlsx', 'xls'):
+        is_excel = ext in ('xlsx', 'xls') or (content_type and any(s in content_type.lower() for s in ('excel', 'spreadsheet', 'officedocument.spreadsheetml')))
+        is_csv = ext in ('csv', 'txt') or (content_type and 'csv' in content_type.lower())
+        is_tsv = ext == 'tsv' or (content_type and 'tab' in content_type.lower())
+        is_parquet = ext == 'parquet' or (content_type and 'parquet' in content_type.lower())
+
+        if is_excel:
             # Use pandas + openpyxl directly (no Polars conversion needed)
             import pandas as pd
             buffer.seek(0)
@@ -83,7 +107,7 @@ def preview_table(data: bytes, filename: str) -> dict:
                     "columns": columns,
                     "rows": rows,
                     "total_rows": len(rows),
-                    "dtypes": {col: str(pdf[col].dtype) for col in pdf.columns}
+                    "dtypes": {str(col): str(pdf[col].dtype) for col in pdf.columns}
                 },
                 "metadata": {
                     "num_columns": len(columns),
@@ -94,26 +118,58 @@ def preview_table(data: bytes, filename: str) -> dict:
                 }
             }
 
-        if ext == 'csv':
-            df = pl.read_csv(buffer, n_rows=200, ignore_errors=True)
-        elif ext == 'tsv':
-            df = pl.read_csv(buffer, separator='\t', n_rows=200, ignore_errors=True)
-        elif ext == 'parquet':
+        if is_parquet:
             df = pl.read_parquet(buffer, n_rows=200)
         else:
-            raise ValueError(f"Unsupported tabular format: {ext}")
+            # Default to text-based tabular (CSV/TSV) or force try if no extension
+            separator = '\t' if is_tsv else ','
+            try:
+                df = pl.read_csv(buffer, separator=separator, n_rows=200, ignore_errors=True, truncate_ragged_lines=True)
+                if df.width <= 1 and not is_tsv: # Possibly wrong delimiter
+                     buffer.seek(0)
+                     df = pl.read_csv(buffer, separator=';', n_rows=200, ignore_errors=True)
+            except Exception:
+                # Fallback to pandas for difficult files
+                buffer.seek(0)
+                import pandas as pd
+                try:
+                    pdf = pd.read_csv(buffer, sep=None, nrows=200, on_bad_lines='skip', engine='python')
+                except:
+                    buffer.seek(0)
+                    pdf = pd.read_csv(buffer, sep=';', nrows=200, on_bad_lines='skip', engine='python')
+                
+                pdf = pdf.where(pdf.notna(), None)
+                # Return pandas results directly to avoid pyarrow dependency for interop
+                columns = [str(c) for c in pdf.columns]
+                return {
+                    "table_data": {
+                        "columns": columns,
+                        "rows": pdf.to_dict(orient='records'),
+                        "total_rows": len(pdf),
+                        "dtypes": {str(col): str(pdf[col].dtype) for col in pdf.columns}
+                    },
+                    "metadata": {
+                        "num_columns": len(columns),
+                        "num_rows": len(pdf),
+                        "column_names": columns,
+                        "engine": "pandas-fallback"
+                    }
+                }
 
+        # Ensure we have column names as strings
+        columns = [str(c) for c in df.columns]
+        
         return {
             "table_data": {
-                "columns": df.columns,
+                "columns": columns,
                 "rows": df.to_dicts(),
                 "total_rows": df.height,
-                "dtypes": {col: str(df[col].dtype) for col in df.columns}
+                "dtypes": {str(col): str(df[col].dtype) for col in df.columns}
             },
             "metadata": {
-                "num_columns": len(df.columns),
+                "num_columns": len(columns),
                 "num_rows": df.height,
-                "column_names": df.columns,
+                "column_names": columns,
             }
         }
     except Exception as e:
@@ -609,7 +665,7 @@ def get_file_preview(
     if not db_file or db_file.is_folder:
         raise HTTPException(status_code=404, detail="File not found")
 
-    preview_type = get_preview_type(db_file.filename)
+    preview_type = get_preview_type(db_file.filename, db_file.content_type)
     
     # Base response
     result = {
@@ -639,7 +695,7 @@ def get_file_preview(
     # Route to format-specific handler
     try:
         if preview_type == 'table':
-            handler_result = preview_table(data, db_file.filename)
+            handler_result = preview_table(data, db_file.filename, db_file.content_type)
         elif preview_type == 'image':
             handler_result = preview_image(data, db_file.filename)
         elif preview_type == 'pdf':
@@ -660,7 +716,7 @@ def get_file_preview(
         if "metadata" in handler_result:
             result["metadata"].update(handler_result["metadata"])
 
-    except ValueError as e:
+    except Exception as e:
         result["preview_type"] = "unsupported"
         result["metadata"]["error"] = str(e)
         result["metadata"]["message"] = "Preview generation failed. Please download the file to view."

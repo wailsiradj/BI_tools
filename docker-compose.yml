@@ -75,8 +75,11 @@ services:
     depends_on:
       - auth-service
       - file-manager-service
+      - data-service
     networks:
       - bi-network
+    volumes:
+      - ./api-gateway:/app
 
   file-manager-service:
     build:
@@ -99,6 +102,24 @@ services:
       - bi-network
     volumes:
       - ./file-manager-service:/app
+
+  data-service:
+    build:
+      context: ./data-service
+      dockerfile: Dockerfile
+    container_name: bi_data_service
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:-admin}@postgres:5432/${POSTGRES_DB:-bi_platform}
+      - JWT_SECRET=${JWT_SECRET:-secret}
+      - FILE_MANAGER_URL=http://bi_file_manager:8001/api/v1
+    depends_on:
+      - postgres
+      - file-manager-service
+    networks:
+      - bi-network
+    volumes:
+      - ./data-service:/app
 
   frontend:
     build:

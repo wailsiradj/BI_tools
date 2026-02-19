@@ -1,0 +1,43 @@
+from pydantic import BaseModel
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+class DatasetBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    source_type: str
+    source_id: str
+
+class DatasetCreate(DatasetBase):
+    pass
+
+class DatasetUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+
+class Dataset(DatasetBase):
+    id: str
+    company_id: str
+    workspace_id: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+class PipelineBase(BaseModel):
+    name: str
+    description: Optional[str] = None
+    dataset_id: str
+    structure: Dict[str, Any]
+
+class PipelineCreate(PipelineBase):
+    pass
+
+class Pipeline(PipelineBase):
+    id: str
+    company_id: str
+    workspace_id: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True

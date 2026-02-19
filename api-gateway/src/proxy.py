@@ -11,6 +11,7 @@ async def proxy_request(
     client = httpx.AsyncClient()
     
     url = f"{target_url}{request.url.path}"
+    print(f"Proxying to URL: {url} (Method: {method or request.method})")
     # If path starts with /api/v1/auth, we might need to strip or adjust based on how gateway routes
     # But usually gateway just forwards.
     # Let's assume gateway receives /api/v1/auth/... and forwards to http://auth-service:8000/api/v1/...

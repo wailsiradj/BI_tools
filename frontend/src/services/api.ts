@@ -17,10 +17,13 @@ api.interceptors.request.use((config) => {
         config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // Add Workspace Context if available
-    const currentWorkspaceId = useAuthStore.getState().currentWorkspaceId;
-    if (currentWorkspaceId) {
-        config.headers['X-Workspace-ID'] = currentWorkspaceId;
+    // Add Workspace Context and Company ID if available
+    const authState = useAuthStore.getState();
+    if (authState.currentWorkspaceId) {
+        config.headers['X-Workspace-ID'] = authState.currentWorkspaceId;
+    }
+    if (authState.user?.company_id) {
+        config.headers['X-Company-ID'] = authState.user.company_id;
     }
 
     return config;
@@ -74,6 +77,18 @@ export const workspaceApi = {
 export const companyApi = {
     get: () => api.get('/company/'),
     update: (data: any) => api.patch('/company/', data),
+};
+
+export const dataApi = {
+    getDatasets: () => api.get('/datasets/'),
+    getDataset: (id: string) => api.get(`/datasets/${id}`),
+    previewDataset: (id: string) => api.get(`/datasets/${id}/preview`),
+    importFile: (data: any) => api.post('/datasets/import-file', data),
+    updateDataset: (id: string, data: any) => api.patch(`/datasets/${id}`, data),
+    deleteDataset: (id: string) => api.delete(`/datasets/${id}`),
+    getPipelines: () => api.get('/pipelines/'),
+    createPipeline: (data: any) => api.post('/pipelines/', data),
+    executePipeline: (id: string) => api.post(`/pipelines/${id}/execute`),
 };
 
 export const invitationApi = {

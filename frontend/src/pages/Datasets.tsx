@@ -1,217 +1,703 @@
-import { useState } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-
+import React, { useEffect, useState, useMemo } from 'react';
+import { dataApi, fileApi } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 import {
-    Table, TableBody, TableCell, TableHead,
-    TableHeader, TableRow
-} from '@/components/ui/table';
-import {
-    Database, Search, FileText, Eye, Download, Trash2,
-    Rows3, Upload
+    Database, Plus, FileText, Search, MoreVertical,
+    Trash2, Play, Table as TableIcon, Loader2, ArrowRight,
+    Folder, ChevronRight, ArrowLeft, FileCode, Eye, Pencil, X,
+    Calendar, HardDrive, BarChart3, Filter, SortAsc, RefreshCw, Settings,
+    Cpu, Layers
 } from 'lucide-react';
-import { cn } from '@/lib/utils';
-
-type SourceType = 'file' | 'database';
-
-interface Dataset {
-    id: string;
-    name: string;
-    sourceType: SourceType;
-    sourceName: string;
-    rows: string;
-    columns: number;
-    size: string;
-    lastUpdated: string;
-    format: string;
-}
-
-const mockDatasets: Dataset[] = [
-    { id: '1', name: 'sales_q4_2024', sourceType: 'file', sourceName: 'sales_Q4.csv', rows: '24,512', columns: 18, size: '3.2 MB', lastUpdated: '5 min ago', format: 'CSV' },
-    { id: '2', name: 'customer_segments', sourceType: 'file', sourceName: 'customers_export.xlsx', rows: '8,340', columns: 12, size: '1.8 MB', lastUpdated: '1 hour ago', format: 'Excel' },
-    { id: '3', name: 'inventory_merged', sourceType: 'database', sourceName: 'PostgreSQL: inventory', rows: '18,204', columns: 24, size: '5.1 MB', lastUpdated: '30 min ago', format: 'Table' },
-    { id: '4', name: 'event_logs_parsed', sourceType: 'file', sourceName: 'event_logs.json', rows: '142,891', columns: 8, size: '22 MB', lastUpdated: '2 hours ago', format: 'JSON' },
-    { id: '5', name: 'hr_active_employees', sourceType: 'database', sourceName: 'MySQL: hr_records', rows: '3,421', columns: 15, size: '800 KB', lastUpdated: '1 day ago', format: 'Table' },
-    { id: '6', name: 'transactions_2024', sourceType: 'database', sourceName: 'SQL Server: finance', rows: '89,234', columns: 22, size: '15.4 MB', lastUpdated: '15 min ago', format: 'Table' },
-    { id: '7', name: 'product_catalog', sourceType: 'file', sourceName: 'products.parquet', rows: '5,672', columns: 30, size: '2.4 MB', lastUpdated: '3 days ago', format: 'Parquet' },
-    { id: '8', name: 'user_activity', sourceType: 'database', sourceName: 'MongoDB: user_events', rows: '312,450', columns: 6, size: '45 MB', lastUpdated: '10 min ago', format: 'Collection' },
-];
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    Dialog, DialogContent, DialogDescription, DialogFooter,
+    DialogHeader, DialogTitle, DialogTrigger
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
 
 const Datasets = () => {
-    const [search, setSearch] = useState('');
-    const [filterType, setFilterType] = useState<SourceType | 'all'>('all');
-    const [datasets] = useState<Dataset[]>(mockDatasets);
+    const [datasets, setDatasets] = useState<any[]>([]);
+    const [files, setFiles] = useState<any[]>([]);
+    const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+    const [loading, setLoading] = useState(true);
+    const [isImportOpen, setIsImportOpen] = useState(false);
+    const [importLoading, setImportLoading] = useState(false);
+    const [newDataset, setNewDataset] = useState({ name: '', description: '', source_id: '' });
 
-    const filtered = datasets.filter(d => {
-        const matchesSearch = d.name.toLowerCase().includes(search.toLowerCase()) || d.sourceName.toLowerCase().includes(search.toLowerCase());
-        const matchesFilter = filterType === 'all' || d.sourceType === filterType;
-        return matchesSearch && matchesFilter;
-    });
+    // Multi-step Import State
+    const [importStep, setImportStep] = useState<'file' | 'metadata'>('file');
+    const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+    const [breadcrumbs, setBreadcrumbs] = useState<{ id: string | null, name: string }[]>([{ id: null, name: 'Root' }]);
+    const [selectedFile, setSelectedFile] = useState<any | null>(null);
+
+    // Preview State
+    const [previewDataset, setPreviewDataset] = useState<any | null>(null);
+    const [previewData, setPreviewData] = useState<any | null>(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+
+    // Edit State
+    const [editDataset, setEditDataset] = useState<any | null>(null);
+    const [editForm, setEditForm] = useState({ name: '', description: '' });
+    const [editLoading, setEditLoading] = useState(false);
+
+    // Delete State
+    const [deleteDataset, setDeleteDataset] = useState<any | null>(null);
+    const [deleteLoading, setDeleteLoading] = useState(false);
+
+    // Search and Filter State
+    const [searchQuery, setSearchQuery] = useState('');
+
+    useEffect(() => {
+        fetchDatasets();
+    }, [workspaceId]);
+
+    useEffect(() => {
+        if (isImportOpen) {
+            fetchFiles(currentFolderId);
+        }
+    }, [isImportOpen, currentFolderId, workspaceId]);
+
+    const fetchDatasets = async () => {
+        if (!workspaceId) return;
+        setLoading(true);
+        try {
+            const res = await dataApi.getDatasets();
+            setDatasets(res.data);
+        } catch (error) {
+            toast.error("Failed to fetch datasets");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const fetchFiles = async (folderId: string | null = null) => {
+        if (!workspaceId) return;
+        try {
+            const res = await fileApi.list(workspaceId, folderId);
+            setFiles(res.data);
+        } catch (error) {
+            console.error("Failed to fetch files", error);
+            toast.error("Failed to load files");
+        }
+    };
+
+    const navigateToFolder = (folder: any) => {
+        setCurrentFolderId(folder.id);
+        setBreadcrumbs([...breadcrumbs, { id: folder.id, name: folder.filename }]);
+    };
+
+    const navigateToBreadcrumb = (index: number) => {
+        const newBreadcrumbs = breadcrumbs.slice(0, index + 1);
+        const target = newBreadcrumbs[index];
+        setBreadcrumbs(newBreadcrumbs);
+        setCurrentFolderId(target.id);
+    };
+
+    const handleFileSelect = (file: any) => {
+        if (file.filename.endsWith('.csv') || file.filename.endsWith('.xlsx')) {
+            setSelectedFile(file);
+        } else {
+            toast.error("Please select a CSV or Excel file");
+        }
+    };
+
+    const goToMetadata = () => {
+        if (!selectedFile) return toast.error("Please select a file first");
+        setNewDataset({
+            ...newDataset,
+            name: selectedFile.filename.replace(/\.[^/.]+$/, ""),
+            source_id: selectedFile.id
+        });
+        setImportStep('metadata');
+    };
+
+    const resetImport = () => {
+        setImportStep('file');
+        setCurrentFolderId(null);
+        setBreadcrumbs([{ id: null, name: 'Root' }]);
+        setSelectedFile(null);
+        setNewDataset({ name: '', description: '', source_id: '' });
+    };
+
+    const handleImport = async () => {
+        if (!newDataset.name || !newDataset.source_id) {
+            return toast.error("Name and Source File are required");
+        }
+        setImportLoading(true);
+        try {
+            await dataApi.importFile({
+                ...newDataset,
+                source_type: 'file'
+            });
+            toast.success("Dataset imported successfully");
+            setIsImportOpen(false);
+            fetchDatasets();
+            resetImport();
+        } catch (error) {
+            toast.error("Failed to import dataset");
+        } finally {
+            setImportLoading(false);
+        }
+    };
+
+    // --- Preview ---
+    const handlePreview = async (ds: any) => {
+        setPreviewDataset(ds);
+        setPreviewData(null);
+        setPreviewLoading(true);
+        try {
+            const res = await dataApi.previewDataset(ds.id);
+            setPreviewData(res.data);
+        } catch (error) {
+            toast.error("Failed to load data preview");
+        } finally {
+            setPreviewLoading(false);
+        }
+    };
+
+    // --- Edit ---
+    const openEdit = (ds: any, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setEditDataset(ds);
+        setEditForm({ name: ds.name, description: ds.description || '' });
+    };
+
+    const handleEdit = async () => {
+        if (!editDataset || !editForm.name.trim()) return toast.error("Name is required");
+        setEditLoading(true);
+        try {
+            await dataApi.updateDataset(editDataset.id, editForm);
+            toast.success("Dataset updated");
+            setEditDataset(null);
+            fetchDatasets();
+        } catch (error) {
+            toast.error("Failed to update dataset");
+        } finally {
+            setEditLoading(false);
+        }
+    };
+
+    // --- Delete ---
+    const openDelete = (ds: any, e: React.MouseEvent) => {
+        e.stopPropagation();
+        setDeleteDataset(ds);
+    };
+
+    const handleDelete = async () => {
+        if (!deleteDataset) return;
+        setDeleteLoading(true);
+        try {
+            await dataApi.deleteDataset(deleteDataset.id);
+            toast.success("Dataset deleted");
+            setDeleteDataset(null);
+            fetchDatasets();
+        } catch (error) {
+            toast.error("Failed to delete dataset");
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
+
+    // Filtered Datasets
+    const filteredDatasets = useMemo(() => {
+        return datasets.filter(ds => {
+            const matchesSearch = ds.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                ds.description?.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesSearch;
+        });
+    }, [datasets, searchQuery]);
+
+    // Stats
+    const stats = useMemo(() => {
+        return {
+            total: datasets.length,
+            cleaned: datasets.filter(ds => ds.description && ds.description.toLowerCase().includes('cleaned')).length || datasets.length,
+            issues: 0
+        };
+    }, [datasets]);
 
     return (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-2">
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-widest border-zinc-200 text-zinc-600 bg-zinc-50">
-                            Data Catalog
-                        </Badge>
+        <div className="relative min-h-screen -m-8 p-8 overflow-hidden bg-[#F9FAFB]">
+            {/* Background Grid - Linear Squares like other pages */}
+            <div
+                className="absolute inset-0 pointer-events-none opacity-[0.03]"
+                style={{
+                    backgroundImage: `linear-gradient(#000 1px, transparent 1px), linear-gradient(90deg, #000 1px, transparent 1px)`,
+                    backgroundSize: '40px 40px'
+                }}
+            />
+
+            <div className="relative z-10 space-y-10 animate-in fade-in duration-500">
+                {/* Header Section */}
+                <div className="flex items-start justify-between">
+                    <div className="space-y-2">
+                        <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-500 border border-zinc-200 tracking-wider uppercase">
+                            DATA ASSETS
+                        </div>
+                        <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Datasets</h1>
+                        <p className="text-zinc-500 text-sm font-medium">Manage your processed data assets and raw resource collections for this workspace.</p>
                     </div>
-                    <h1 className="text-3xl font-black tracking-tight text-zinc-900 font-display">
-                        Datasets
-                    </h1>
-                    <p className="text-zinc-500 font-medium max-w-2xl">
-                        Browse, explore, and manage all datasets from uploaded files and connected databases.
-                    </p>
+                    <Dialog open={isImportOpen} onOpenChange={(open) => {
+                        setIsImportOpen(open);
+                        if (!open) resetImport();
+                    }}>
+                        <DialogTrigger asChild>
+                            <Button className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg px-5 h-10 font-bold shadow-sm">
+                                <Plus className="mr-2 h-4 w-4" />
+                                Import Dataset
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="bg-white rounded-2xl sm:max-w-2xl shadow-2xl p-0 overflow-hidden border">
+                            <DialogHeader className="p-8 pb-4">
+                                <DialogTitle className="text-xl font-bold">
+                                    {importStep === 'file' ? 'Select Data Source' : 'Metadata Configuration'}
+                                </DialogTitle>
+                                <DialogDescription className="text-zinc-500 text-sm mt-1">
+                                    {importStep === 'file'
+                                        ? 'Browse your workspace storage to find the file you want to analyze.'
+                                        : 'Define how this dataset should appear in your catalog.'}
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            {importStep === 'file' ? (
+                                <div className="flex flex-col h-[520px]">
+                                    {/* Breadcrumbs */}
+                                    <div className="px-8 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar border-y border-zinc-100 bg-zinc-50/50">
+                                        {breadcrumbs.map((crumb, i) => (
+                                            <React.Fragment key={crumb.id || 'root'}>
+                                                <button
+                                                    onClick={() => navigateToBreadcrumb(i)}
+                                                    className={`text-[10px] font-bold whitespace-nowrap px-2 py-1 rounded-md transition-all ${i === breadcrumbs.length - 1 ? 'text-zinc-900 bg-white border border-zinc-200' : 'text-zinc-400 hover:text-zinc-600'}`}
+                                                >
+                                                    {crumb.name}
+                                                </button>
+                                                {i < breadcrumbs.length - 1 && <ChevronRight className="h-3 w-3 text-zinc-300 shrink-0" />}
+                                            </React.Fragment>
+                                        ))}
+                                    </div>
+
+                                    {/* File List */}
+                                    <div className="flex-1 overflow-y-auto p-4 px-8">
+                                        <div className="grid grid-cols-1 gap-1">
+                                            {files.length === 0 ? (
+                                                <div className="py-20 text-center">
+                                                    <Folder className="h-8 w-8 text-zinc-200 mx-auto mb-3" />
+                                                    <p className="text-zinc-400 text-sm font-medium">Folder is empty</p>
+                                                </div>
+                                            ) : files.map(file => (
+                                                <div
+                                                    key={file.id}
+                                                    onClick={() => {
+                                                        if (file.is_folder) navigateToFolder(file);
+                                                        else handleFileSelect(file);
+                                                    }}
+                                                    className={`flex items-center justify-between p-3 rounded-xl cursor-pointer transition-all border ${selectedFile?.id === file.id
+                                                        ? 'bg-zinc-900 border-zinc-900 text-white shadow-lg'
+                                                        : 'hover:bg-zinc-50 border-transparent text-zinc-600 hover:text-zinc-900'
+                                                        }`}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`p-2 rounded-lg ${selectedFile?.id === file.id ? 'bg-zinc-800' : 'bg-zinc-100'}`}>
+                                                            {file.is_folder ? (
+                                                                <Folder className="h-4 w-4" />
+                                                            ) : (
+                                                                <FileText className="h-4 w-4" />
+                                                            )}
+                                                        </div>
+                                                        <p className="text-sm font-semibold truncate max-w-[300px]">{file.filename}</p>
+                                                    </div>
+                                                    {!file.is_folder && selectedFile?.id === file.id && <Plus className="h-4 w-4" />}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="p-8 border-t border-zinc-100 flex items-center justify-between bg-zinc-50/50">
+                                        <p className="text-xs text-zinc-500 font-medium">
+                                            {selectedFile ? `Selected: ${selectedFile.filename}` : "Select a file to continue"}
+                                        </p>
+                                        <Button
+                                            onClick={goToMetadata}
+                                            disabled={!selectedFile}
+                                            className="bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg h-10 px-6 font-bold"
+                                        >
+                                            Next
+                                            <ArrowRight className="ml-2 h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex flex-col">
+                                    <div className="p-8 space-y-6">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-bold text-zinc-500">Display Name</Label>
+                                            <Input
+                                                value={newDataset.name}
+                                                onChange={(e) => setNewDataset({ ...newDataset, name: e.target.value })}
+                                                className="h-11 bg-zinc-50 border-zinc-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-zinc-900/5 transition-all"
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs font-bold text-zinc-500">Description</Label>
+                                            <Input
+                                                value={newDataset.description}
+                                                onChange={(e) => setNewDataset({ ...newDataset, description: e.target.value })}
+                                                className="h-11 bg-zinc-50 border-zinc-200 rounded-lg text-sm font-medium focus:ring-2 focus:ring-zinc-900/5 transition-all"
+                                            />
+                                        </div>
+                                        <div className="p-4 rounded-xl bg-zinc-100 flex items-center gap-3">
+                                            <div className="h-10 w-10 rounded-lg bg-white flex items-center justify-center border border-zinc-200">
+                                                <FileCode className="h-5 w-5 text-indigo-500" />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Source Path</p>
+                                                <p className="text-sm font-bold truncate">{selectedFile?.filename}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="p-8 border-t border-zinc-100 flex items-center gap-3 bg-zinc-50/50">
+                                        <Button
+                                            variant="ghost"
+                                            onClick={() => setImportStep('file')}
+                                            className="h-10 rounded-lg font-bold px-4"
+                                        >
+                                            Back
+                                        </Button>
+                                        <Button
+                                            onClick={handleImport}
+                                            disabled={importLoading}
+                                            className="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg h-10 font-bold"
+                                        >
+                                            {importLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
+                                            Finalize & Index
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                        </DialogContent>
+                    </Dialog>
                 </div>
-                <Button className="rounded-lg font-bold bg-zinc-900 text-white hover:bg-zinc-800 shadow-sm">
-                    <Upload className="mr-2 h-4 w-4" /> Import Dataset
-                </Button>
-            </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-zinc-900">{datasets.length}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Total</p>
-                            </div>
-                            <Database className="text-zinc-200" size={28} />
+                {/* Stat Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                            <div className="h-2 w-2 rounded-full bg-zinc-400" />
+                            TOTAL DATASETS
                         </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-blue-600">{datasets.filter(d => d.sourceType === 'file').length}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">From Files</p>
-                            </div>
-                            <FileText className="text-blue-200" size={28} />
+                        <div className="space-y-1">
+                            <div className="text-4xl font-bold text-zinc-900">{stats.total}</div>
+                            <p className="text-xs text-zinc-400 font-medium">Configured data assets</p>
                         </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-purple-600">{datasets.filter(d => d.sourceType === 'database').length}</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">From DB</p>
-                            </div>
-                            <Database className="text-purple-200" size={28} />
+                    </Card>
+                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
+                            <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                            CLEANED
                         </div>
-                    </CardContent>
-                </Card>
-                <Card className="border-zinc-200 bg-white">
-                    <CardContent className="pt-4 pb-3">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-2xl font-black text-zinc-900">604k</p>
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Total Rows</p>
-                            </div>
-                            <Rows3 className="text-zinc-200" size={28} />
+                        <div className="space-y-1">
+                            <div className="text-4xl font-bold text-zinc-900">{stats.cleaned}</div>
+                            <p className="text-xs text-zinc-400 font-medium">Verified data collections</p>
                         </div>
-                    </CardContent>
-                </Card>
-            </div>
+                    </Card>
+                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase tracking-wider">
+                            <div className="h-2 w-2 rounded-full bg-red-500" />
+                            ISSUE COUNT
+                        </div>
+                        <div className="space-y-1">
+                            <div className="text-4xl font-bold text-zinc-900">{stats.issues}</div>
+                            <p className="text-xs text-zinc-400 font-medium">Require synchronization</p>
+                        </div>
+                    </Card>
+                </div>
 
-            {/* Search & Filter */}
-            <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1 max-w-md">
+                {/* Search Bar */}
+                <div className="relative group max-w-sm">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
                     <Input
                         placeholder="Search datasets..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="pl-10 h-10 bg-white border-zinc-200 rounded-lg"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="h-10 pl-9 pr-4 bg-white border-zinc-200 rounded-lg text-sm font-medium transition-all focus:border-zinc-900"
                     />
                 </div>
-                <div className="flex gap-1.5">
-                    {([['all', 'All'], ['file', 'Files'], ['database', 'Databases']] as const).map(([value, label]) => (
-                        <Button
-                            key={value}
-                            variant={filterType === value ? 'default' : 'outline'}
-                            size="sm"
-                            onClick={() => setFilterType(value as SourceType | 'all')}
-                            className={cn(
-                                "text-xs font-bold rounded-lg",
-                                filterType === value ? "bg-zinc-900 text-white" : "border-zinc-200 text-zinc-500 hover:text-zinc-900"
-                            )}
+
+                {/* Sources Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
+                    {loading ? (
+                        <div className="col-span-full py-20 text-center">
+                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-200" />
+                        </div>
+                    ) : filteredDatasets.length === 0 ? (
+                        <div className="col-span-full py-20 text-center bg-white rounded-2xl border border-dashed border-zinc-200">
+                            <h3 className="text-xl font-bold text-zinc-900">No datasets found</h3>
+                            <p className="text-zinc-400 mt-2 font-medium text-sm">Import your first dataset to start analysis.</p>
+                        </div>
+                    ) : filteredDatasets.map((ds) => (
+                        <Card
+                            key={ds.id}
+                            onClick={() => handlePreview(ds)}
+                            className="group relative bg-white border-none rounded-2xl shadow-sm hover:shadow-md transition-all p-8 space-y-8 cursor-pointer border border-transparent hover:border-zinc-100"
                         >
-                            {label}
-                        </Button>
+                            {/* Card Top */}
+                            <div className="flex items-start justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="p-3 bg-zinc-50 rounded-xl group-hover:bg-zinc-100 transition-colors">
+                                        <TableIcon className="h-5 w-5 text-zinc-400" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold text-base text-zinc-900 line-clamp-1">{ds.name}</h3>
+                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
+                                            {ds.source_type === 'file' ? `${ds.source_id.split('.').pop()} DATASET` : ds.source_type}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-600 border border-emerald-100">
+                                    <div className="h-1 w-1 rounded-full bg-emerald-500" />
+                                    Indexed
+                                </div>
+                            </div>
+
+                            {/* Card Middle - Properties */}
+                            <div className="space-y-3">
+                                <div className="flex items-center justify-between text-[11px] font-medium">
+                                    <span className="text-zinc-400">Source Type</span>
+                                    <span className="text-zinc-900 font-bold uppercase">
+                                        {ds.source_type === 'file' ? 'Local File' : 'Remote Conn'}
+                                    </span>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] font-medium">
+                                    <span className="text-zinc-400">Resource ID</span>
+                                    <span className="text-zinc-900 font-bold font-mono">
+                                        {ds.source_id.substring(0, 8).toUpperCase()}...
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Card Bottom - Stats & Actions */}
+                            <div className="pt-6 border-t border-zinc-100 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex items-center gap-1 text-[10px] font-bold text-zinc-300">
+                                        <Calendar className="h-3 w-3" />
+                                        {new Date(ds.created_at).toLocaleDateString()}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => { e.stopPropagation(); fetchDatasets(); }}>
+                                        <RefreshCw className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-red-600 hover:bg-red-50" onClick={(e) => openDelete(ds, e)}>
+                                        <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => openEdit(ds, e)}>
+                                        <Settings className="h-4 w-4" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </Card>
                     ))}
                 </div>
             </div>
 
-            {/* Dataset Table */}
-            <Table>
-                <TableHeader>
-                    <TableRow className="hover:bg-zinc-50/80">
-                        <TableHead>Name</TableHead>
-                        <TableHead>Source</TableHead>
-                        <TableHead>Format</TableHead>
-                        <TableHead className="text-right">Rows</TableHead>
-                        <TableHead className="text-right">Columns</TableHead>
-                        <TableHead className="text-right">Size</TableHead>
-                        <TableHead>Updated</TableHead>
-                        <TableHead className="w-[100px]">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filtered.map(dataset => (
-                        <TableRow key={dataset.id} className="group cursor-pointer">
-                            <TableCell className="font-semibold text-zinc-900">
-                                <div className="flex items-center gap-2.5">
-                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${dataset.sourceType === 'file' ? 'bg-blue-50' : 'bg-purple-50'}`}>
-                                        {dataset.sourceType === 'file' ? (
-                                            <FileText size={14} className="text-blue-500" />
-                                        ) : (
-                                            <Database size={14} className="text-purple-500" />
-                                        )}
-                                    </div>
-                                    <span className="font-mono text-[13px]">{dataset.name}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <span className="font-mono text-[11px] bg-zinc-100 px-2.5 py-1 rounded-md text-zinc-600 border border-zinc-200/80">
-                                    {dataset.sourceName}
-                                </span>
-                            </TableCell>
-                            <TableCell>
-                                <Badge variant="outline" className="text-[10px] font-semibold rounded-md">{dataset.format}</Badge>
-                            </TableCell>
-                            <TableCell className="text-right font-semibold tabular-nums text-zinc-900">{dataset.rows}</TableCell>
-                            <TableCell className="text-right font-semibold tabular-nums text-zinc-900">{dataset.columns}</TableCell>
-                            <TableCell className="text-right text-xs text-zinc-500 tabular-nums">{dataset.size}</TableCell>
-                            <TableCell className="text-xs text-zinc-400">{dataset.lastUpdated}</TableCell>
-                            <TableCell>
-                                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-400 hover:text-zinc-900 rounded-lg">
-                                        <Eye size={14} />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-400 hover:text-zinc-900 rounded-lg">
-                                        <Download size={14} />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-7 w-7 text-zinc-400 hover:text-red-600 rounded-lg">
-                                        <Trash2 size={14} />
-                                    </Button>
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
+            {/* ========== PREVIEW DIALOG ========== */}
+            <Dialog open={!!previewDataset} onOpenChange={(open) => { if (!open) { setPreviewDataset(null); setPreviewData(null); } }}>
+                <DialogContent className="bg-white rounded-2xl sm:max-w-6xl shadow-2xl p-0 overflow-hidden border flex flex-col max-h-[90vh]">
+                    <DialogHeader className="p-8 pb-6 border-b border-zinc-100 flex-row items-center justify-between space-y-0">
+                        <div className="flex items-center gap-4">
+                            <div className="p-3 bg-zinc-900 text-white rounded-xl shadow-lg">
+                                <Eye className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-xl font-bold">{previewDataset?.name}</DialogTitle>
+                                <DialogDescription className="text-xs font-medium text-zinc-500 mt-0.5">
+                                    Dataset Preview • {previewDataset?.source_type === 'file' ? 'CSV/Excel Table' : 'External Data'}
+                                </DialogDescription>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => setPreviewDataset(null)} className="rounded-lg h-10 w-10">
+                            <X className="h-5 w-5" />
+                        </Button>
+                    </DialogHeader>
 
-            {/* Results count */}
-            <div className="flex items-center justify-between text-xs text-zinc-400">
-                <p>Showing <span className="font-semibold text-zinc-600">{filtered.length}</span> of <span className="font-semibold text-zinc-600">{datasets.length}</span> datasets</p>
-            </div>
+                    <div className="flex-1 overflow-auto p-8">
+                        {previewLoading ? (
+                            <div className="py-20 text-center">
+                                <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-200" />
+                                <p className="mt-4 text-sm font-bold text-zinc-900">Loading records...</p>
+                            </div>
+                        ) : previewData?.preview_type === 'table' && previewData?.table_data ? (
+                            <div className="border border-zinc-200 rounded-xl overflow-hidden shadow-sm">
+                                <div className="bg-zinc-50 px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+                                    <div className="flex items-center gap-6">
+                                        <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-none">
+                                            <span className="text-zinc-900 block mt-1">{previewData.table_data.columns?.length || 0} Columns</span>
+                                        </div>
+                                        <div className="w-px h-6 bg-zinc-200" />
+                                        <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-none">
+                                            <span className="text-zinc-900 block mt-1">{previewData.table_data.total_rows || 0} Rows</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100 uppercase tracking-widest">
+                                        <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                        Live Data Stream
+                                    </div>
+                                </div>
+                                <div className="overflow-auto max-h-[50vh]">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow className="bg-zinc-50/50 sticky top-0 z-10">
+                                                <TableHead className="text-[9px] font-black uppercase tracking-widest text-zinc-400 px-6 py-4 w-12 text-center border-r">#</TableHead>
+                                                {previewData.table_data.columns?.map((col: string) => (
+                                                    <TableHead key={col} className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 px-6 py-4 min-w-[150px]">
+                                                        {col}
+                                                        <span className="block text-[8px] font-bold text-zinc-400 mt-1 normal-case leading-none">
+                                                            {previewData.table_data.dtypes?.[col]?.replace('dtype(', '').replace(')', '') || 'string'}
+                                                        </span>
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {previewData.table_data.rows?.map((row: any, i: number) => (
+                                                <TableRow key={i} className="hover:bg-zinc-50 group transition-colors border-b border-zinc-100 last:border-0">
+                                                    <TableCell className="text-[9px] font-bold text-zinc-300 text-center px-6 py-3.5 border-r border-zinc-100">{i + 1}</TableCell>
+                                                    {previewData.table_data.columns?.map((col: string) => (
+                                                        <TableCell key={col} className="text-sm text-zinc-800 px-6 py-3.5 font-medium tabular-nums">
+                                                            {row[col] !== null && row[col] !== undefined ? String(row[col]) : <span className="text-zinc-200 italic">-</span>}
+                                                        </TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </div>
+                        ) : previewData?.preview_type === 'text' ? (
+                            <div className="bg-zinc-950 rounded-xl p-6 overflow-hidden border border-zinc-800 shadow-2xl">
+                                <div className="flex items-center justify-between mb-4 border-b border-zinc-800 pb-4">
+                                    <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Raw Data Buffer</div>
+                                    <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest bg-zinc-900 px-2 py-1 rounded">UTF-8</div>
+                                </div>
+                                <pre className="text-zinc-300 text-xs font-mono leading-relaxed overflow-auto max-h-[50vh]">
+                                    {previewData.content || previewData.text_content}
+                                </pre>
+                            </div>
+                        ) : previewData?.preview_type === 'image' ? (
+                            <div className="flex justify-center p-4 bg-zinc-50 rounded-xl border border-zinc-200">
+                                <img src={`data:${previewData.metadata?.content_type || 'image/png'};base64,${previewData.content}`} alt="Preview" className="max-h-[50vh] rounded-lg shadow-lg" />
+                            </div>
+                        ) : (
+                            <div className="py-20 text-center">
+                                <Database className="h-8 w-8 mx-auto mb-4 text-zinc-200" />
+                                <p className="text-sm font-bold text-zinc-900">Format Incompatibility</p>
+                                <p className="text-xs text-zinc-500 mt-1">
+                                    {previewData?.metadata?.error || "Unable to generate a preview for this resource."}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* ========== EDIT DIALOG ========== */}
+            <Dialog open={!!editDataset} onOpenChange={(open) => { if (!open) setEditDataset(null); }}>
+                <DialogContent className="bg-white rounded-2xl sm:max-w-md shadow-2xl p-0 overflow-hidden border">
+                    <DialogHeader className="p-8 pb-4">
+                        <DialogTitle className="text-xl font-bold flex items-center gap-3">
+                            <div className="p-2 bg-zinc-900 text-white rounded-lg">
+                                <Pencil className="h-4 w-4" />
+                            </div>
+                            Update Registry
+                        </DialogTitle>
+                        <DialogDescription className="text-zinc-500 text-sm mt-1">
+                            Modify the metadata and indexing information for this asset.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="p-8 pt-4 space-y-6">
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-zinc-500">Resource Name</Label>
+                            <Input
+                                value={editForm.name}
+                                onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                                className="h-11 bg-zinc-50 border-zinc-200 rounded-lg text-sm font-semibold"
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label className="text-xs font-bold text-zinc-500">Description</Label>
+                            <Input
+                                value={editForm.description}
+                                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                                className="h-11 bg-zinc-50 border-zinc-200 rounded-lg text-sm font-medium"
+                            />
+                        </div>
+                    </div>
+                    <div className="p-8 border-t border-zinc-100 flex items-center gap-3 bg-zinc-50/50">
+                        <Button variant="ghost" onClick={() => setEditDataset(null)} className="h-10 rounded-lg font-bold">
+                            Cancel
+                        </Button>
+                        <Button
+                            onClick={handleEdit}
+                            disabled={editLoading}
+                            className="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg h-10 font-bold"
+                        >
+                            Apply Changes
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* ========== DELETE DIALOG (MATCH Screenshot) ========== */}
+            <Dialog open={!!deleteDataset} onOpenChange={(open) => { if (!open) setDeleteDataset(null); }}>
+                <DialogContent className="bg-white rounded-[2rem] sm:max-w-[440px] shadow-2xl p-0 overflow-hidden border-none transition-all">
+                    <div className="relative p-12 text-center flex flex-col items-center">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleteDataset(null)}
+                            className="absolute right-6 top-6 h-8 w-8 text-zinc-400 hover:text-zinc-900 transition-colors"
+                        >
+                            <X className="h-5 w-5" />
+                        </Button>
+
+                        <div className="h-20 w-20 bg-red-50 text-red-600 rounded-full flex items-center justify-center mb-8 border border-red-100">
+                            <Trash2 className="h-10 w-10" />
+                        </div>
+
+                        <h2 className="text-2xl font-black text-zinc-900 tracking-tight mb-4">
+                            Remove Data Asset
+                        </h2>
+
+                        <p className="text-zinc-500 font-medium text-base mb-10 leading-relaxed px-2">
+                            Are you certain you want to remove <span className="text-zinc-900 font-bold underline decoration-red-500/20 underline-offset-4 decoration-2">{deleteDataset?.name}</span>?
+                            The indexed records will be purged from the registry.
+                        </p>
+
+                        <div className="w-full space-y-4">
+                            <Button
+                                onClick={handleDelete}
+                                disabled={deleteLoading}
+                                className="w-full bg-[#E11D48] hover:bg-[#BE123C] text-white rounded-2xl h-14 font-black shadow-xl shadow-red-200 transition-all hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-3"
+                            >
+                                {deleteLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Trash2 className="h-5 w-5" />}
+                                Purge Asset
+                            </Button>
+
+                            <button
+                                onClick={() => setDeleteDataset(null)}
+                                className="text-zinc-400 hover:text-zinc-900 text-sm font-bold transition-colors py-2"
+                            >
+                                Cancel and Keep
+                            </button>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };
