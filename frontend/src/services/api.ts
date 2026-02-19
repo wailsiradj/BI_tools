@@ -44,6 +44,7 @@ export const authApi = {
     }),
     register: (data: RegisterParams) => api.post('/register', data),
     me: () => api.get('/me'),
+    updateMe: (data: any) => api.patch('/users/me', data),
     getUsers: () => api.get('/users/'),
     updateUser: (userId: string, data: any) => api.patch(`/users/${userId}`, data),
     deleteUser: (userId: string) => api.delete(`/users/${userId}`),
@@ -68,6 +69,11 @@ export const authApi = {
 export const workspaceApi = {
     list: () => api.get('/workspaces/'),
     create: (data: { name: string, company_id: string }) => api.post('/workspaces/', data),
+};
+
+export const companyApi = {
+    get: () => api.get('/company/'),
+    update: (data: any) => api.patch('/company/', data),
 };
 
 export const invitationApi = {

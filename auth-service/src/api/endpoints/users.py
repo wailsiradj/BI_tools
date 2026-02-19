@@ -23,6 +23,34 @@ def read_users(
     users = db.query(models.User).filter(models.User.company_id == current_user.company_id).all()
     return users
 
+@router.get("/me", response_model=user_schema.User)
+def read_user_me(
+    current_user: models.User = Depends(deps.get_current_user),
+) -> Any:
+    """Get current user."""
+    return current_user
+
+@router.patch("/me", response_model=user_schema.User)
+def update_user_me(
+    user_in: user_schema.ProfileUpdate,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.get_current_user),
+) -> Any:
+    """Update own profile."""
+    user = current_user
+    update_data = user_in.model_dump(exclude_unset=True)
+    if "password" in update_data:
+        user.hashed_password = security.get_password_hash(update_data["password"])
+        del update_data["password"]
+    
+    for field, value in update_data.items():
+        setattr(user, field, value)
+    
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
 @router.post("/", response_model=user_schema.User)
 def create_user(
     user_in: user_schema.AdminUserCreate,
@@ -286,7 +314,7 @@ def seed_permissions(
 ) -> Any:
     """Seed initial system permissions and ensure Admin role has full access."""
     resources = [
-        "user", "role", "workspace", "dataset", 
+        "user", "role", "company", "workspace", "dataset", 
         "visualization", "dashboard", "datasource", 
         "pipeline", "file"
     ]

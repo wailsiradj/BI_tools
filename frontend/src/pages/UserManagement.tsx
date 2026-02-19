@@ -609,7 +609,7 @@ const UserManagement = () => {
                                                         </thead>
                                                         <tbody className="divide-y divide-zinc-100">
                                                             {[
-                                                                { group: 'System', items: ['user', 'role'] },
+                                                                { group: 'System', items: ['user', 'role', 'company'] },
                                                                 { group: 'Workspace', items: ['workspace', 'file'] },
                                                                 { group: 'Data Layer', items: ['datasource', 'pipeline'] },
                                                                 { group: 'Content', items: ['dataset', 'visualization', 'dashboard'] }

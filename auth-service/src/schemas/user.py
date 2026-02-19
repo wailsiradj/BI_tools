@@ -22,6 +22,11 @@ class AdminUserCreate(BaseModel):
     role_id: str
     is_active: Optional[bool] = True
 
+class ProfileUpdate(BaseModel):
+    full_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    password: Optional[str] = None
+
 class UserUpdate(UserBase):
     email: Optional[EmailStr] = None
     full_name: Optional[str] = None

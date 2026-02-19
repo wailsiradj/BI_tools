@@ -56,7 +56,7 @@ const Sidebar = () => {
     const orgNav = [
         { icon: Building2, label: 'Company Overview', path: '/company', end: true },
         { icon: Users, label: 'User Management', path: '/company/users' },
-        { icon: Settings, label: 'Settings', path: '/settings' },
+        { icon: Settings, label: 'Company Settings', path: '/company/settings' },
     ];
 
     const NavItem = ({ item }: { item: any }) => (
@@ -190,9 +190,11 @@ const Sidebar = () => {
                     <DropdownMenuContent className="w-56 bg-sidebar border-sidebar-border text-sidebar-foreground mb-2" align="start" side="right">
                         <DropdownMenuLabel className="text-xs">My Account</DropdownMenuLabel>
                         <DropdownMenuSeparator className="bg-sidebar-border" />
-                        <DropdownMenuItem className="text-xs focus:bg-sidebar-accent focus:text-white cursor-pointer">
-                            Profile Settings
-                        </DropdownMenuItem>
+                        <NavLink to="/settings">
+                            <DropdownMenuItem className="text-xs focus:bg-sidebar-accent focus:text-white cursor-pointer w-full">
+                                Profile Settings
+                            </DropdownMenuItem>
+                        </NavLink>
                         <DropdownMenuItem
                             className="text-xs text-red-400 focus:text-red-400 focus:bg-red-900/20 cursor-pointer"
                             onClick={logout}

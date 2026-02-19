@@ -26,6 +26,7 @@ interface AuthState {
     login: (token: string, user: User) => void;
     logout: () => void;
     setCurrentWorkspace: (workspaceId: string) => void;
+    setUser: (user: User) => void;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -38,6 +39,7 @@ export const useAuthStore = create<AuthState>()(
             login: (token, user) => set({ token, user, isAuthenticated: true }),
             logout: () => set({ token: null, user: null, currentWorkspaceId: null, isAuthenticated: false }),
             setCurrentWorkspace: (workspaceId) => set({ currentWorkspaceId: workspaceId }),
+            setUser: (user) => set({ user }),
         }),
         {
             name: 'auth-storage',

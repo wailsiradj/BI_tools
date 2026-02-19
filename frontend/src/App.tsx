@@ -7,7 +7,8 @@ import CompanyDashboard from './pages/CompanyDashboard';
 import UserManagement from './pages/UserManagement';
 import DataSources from './pages/DataSources';
 import DataPipelines from './pages/Pipelines';
-import SettingsPage from './pages/SettingsPage';
+import UserSettings from './pages/UserSettings';
+import CompanySettings from './pages/CompanySettings';
 import Datasets from './pages/Datasets';
 import DashboardBuilder from './pages/DashboardBuilder';
 import Visualizations from './pages/Visualizations';
@@ -134,7 +135,18 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardLayout>
-                  <SettingsPage />
+                  <UserSettings />
+                </DashboardLayout>
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/company/settings"
+            element={
+              <ProtectedRoute>
+                <DashboardLayout>
+                  <CompanySettings />
                 </DashboardLayout>
               </ProtectedRoute>
             }
