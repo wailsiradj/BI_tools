@@ -17,3 +17,9 @@ class Company(CompanyBase):
 
     class Config:
         from_attributes = True
+
+class CompanyUpdate(BaseModel):
+    name: Optional[str] = None
+    logo_url: Optional[str] = None
+    industry: Optional[str] = None
+    website: Optional[str] = None
