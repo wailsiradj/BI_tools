@@ -1,14 +1,14 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { fileApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import {
     Upload, FileText, FileSpreadsheet, File as FileIcon,
     Eye, Trash2, Loader2, FolderOpen, Folder,
-    ChevronRight, MoreVertical, Download, Plus, ArrowLeft,
-    FileCode, FileImage, FileTerminal, ExternalLink,
-    Presentation, FileType, Database, FileJson,
-    Image as ImageIcon, FileSearch, Columns, BookOpen,
-    ChevronLeft, Layout, Table2, Type, Code2, HardDrive
+    ChevronRight, MoreVertical, Download, Plus,
+    FileImage, FileTerminal, FileCode,
+    Presentation, Database,
+    FileSearch, Columns, BookOpen,
+    ChevronLeft, Table2, Type
 } from 'lucide-react';
 import { formatBytes, formatDate } from '../lib/utils';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,6 @@ import {
     BreadcrumbItem,
     BreadcrumbLink,
     BreadcrumbList,
-    BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import {
@@ -465,11 +464,7 @@ const FileManager = () => {
     const [breadcrumbs, setBreadcrumbs] = useState<{ id: string | null, name: string }[]>([
         { id: null, name: 'Home' }
     ]);
-    const user = useAuthStore((state) => state.user);
     const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
-
-    // View mode state (if needed for future)
-    const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
 
     useEffect(() => {
         setCurrentFolderId(null);

@@ -28,10 +28,17 @@ class PipelineBase(BaseModel):
     name: str
     description: Optional[str] = None
     dataset_id: str
+    status: Optional[str] = "draft"
     structure: Dict[str, Any]
 
 class PipelineCreate(PipelineBase):
     pass
+
+class PipelineUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    status: Optional[str] = None
+    structure: Optional[Dict[str, Any]] = None
 
 class Pipeline(PipelineBase):
     id: str

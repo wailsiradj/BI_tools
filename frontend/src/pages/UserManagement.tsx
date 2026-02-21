@@ -3,8 +3,7 @@ import { authApi, workspaceApi } from '../services/api';
 import {
     Users, UserPlus, Shield, FileUp, MoreVertical,
     Trash2, Edit2, Loader2, ShieldCheck, Plus,
-    Search, Filter, Check, X, ShieldAlert,
-    UserCheck, Database, Layout, PieChart, Lock
+    Search, Filter, Check, X, Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

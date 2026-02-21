@@ -16,6 +16,10 @@ interface User {
     company_id: string;
     role_id: string;
     company?: Company;
+    role?: {
+        name: string;
+        permissions: { name: string }[];
+    };
 }
 
 interface AuthState {

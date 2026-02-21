@@ -2,17 +2,16 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { dataApi, fileApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 import {
-    Database, Plus, FileText, Search, MoreVertical,
+    Database, Plus, FileText, Search,
     Trash2, Play, Table as TableIcon, Loader2, ArrowRight,
-    Folder, ChevronRight, ArrowLeft, FileCode, Eye, Pencil, X,
-    Calendar, HardDrive, BarChart3, Filter, SortAsc, RefreshCw, Settings,
-    Cpu, Layers
+    Folder, ChevronRight, FileCode, Eye, Pencil, X,
+    Calendar, RefreshCw, Settings
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
-    Dialog, DialogContent, DialogDescription, DialogFooter,
+    Dialog, DialogContent, DialogDescription,
     DialogHeader, DialogTitle, DialogTrigger
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';

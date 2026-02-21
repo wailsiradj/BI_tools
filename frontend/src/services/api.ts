@@ -88,6 +88,8 @@ export const dataApi = {
     deleteDataset: (id: string) => api.delete(`/datasets/${id}`),
     getPipelines: () => api.get('/pipelines/'),
     createPipeline: (data: any) => api.post('/pipelines/', data),
+    updatePipeline: (id: string, data: any) => api.patch(`/pipelines/${id}`, data),
+    deletePipeline: (id: string) => api.delete(`/pipelines/${id}`),
     executePipeline: (id: string) => api.post(`/pipelines/${id}/execute`),
 };
 

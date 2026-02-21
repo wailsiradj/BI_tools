@@ -77,3 +77,45 @@ def execute_pipeline(
     
     # 4. Return preview
     return PolarsEngine.get_preview(df)
+
+@router.patch("/{pipeline_id}", response_model=schemas.Pipeline)
+def update_pipeline(
+    pipeline_id: str,
+    pipeline_in: schemas.PipelineUpdate,
+    db: Session = Depends(deps.get_db),
+    current_user: Any = Depends(deps.get_current_user),
+) -> Any:
+    """Update a pipeline."""
+    db_obj = db.query(models.Pipeline).filter(
+        models.Pipeline.id == pipeline_id,
+        models.Pipeline.company_id == current_user["company_id"]
+    ).first()
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Pipeline not found")
+    
+    update_data = pipeline_in.model_dump(exclude_unset=True)
+    for field in update_data:
+        setattr(db_obj, field, update_data[field])
+    
+    db.add(db_obj)
+    db.commit()
+    db.refresh(db_obj)
+    return db_obj
+
+@router.delete("/{pipeline_id}")
+def delete_pipeline(
+    pipeline_id: str,
+    db: Session = Depends(deps.get_db),
+    current_user: Any = Depends(deps.get_current_user),
+) -> Any:
+    """Delete a pipeline."""
+    db_obj = db.query(models.Pipeline).filter(
+        models.Pipeline.id == pipeline_id,
+        models.Pipeline.company_id == current_user["company_id"]
+    ).first()
+    if not db_obj:
+        raise HTTPException(status_code=404, detail="Pipeline not found")
+    
+    db.delete(db_obj)
+    db.commit()
+    return {"status": "success"}

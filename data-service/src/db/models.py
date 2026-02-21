@@ -30,6 +30,7 @@ class Pipeline(Base):
     id = Column(String, primary_key=True, default=generate_uuid)
     name = Column(String, index=True)
     description = Column(String, nullable=True)
+    status = Column(String, default="draft") # "draft", "running", "completed", "error"
     
     dataset_id = Column(String, ForeignKey("datasets.id"))
     
