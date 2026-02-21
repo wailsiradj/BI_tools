@@ -11,6 +11,7 @@ import tempfile
 import os
 
 from src.db.session import get_db
+from src.db import models
 from src.db.models import FileMetadata
 from src.schemas import file as file_schema
 from src.services.minio_client import minio_client, MinioClient
@@ -483,6 +484,7 @@ async def upload_file(
     workspace_id: str = Form(...),
     parent_id: Optional[str] = Form(None),
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
     # 1. Read file content
@@ -508,8 +510,75 @@ async def upload_file(
         size=size,
         minio_path=object_name,
         workspace_id=workspace_id,
+        company_id=current_user.company_id,
         parent_id=parent_id,
+        uploaded_by=current_user.id,
         is_folder=False
+    )
+    db.add(db_file)
+    db.commit()
+    db.refresh(db_file)
+    
+    return db_file
+
+@router.post("/upload-raw", response_model=file_schema.FileMetadata)
+async def upload_raw_file(
+    file: UploadFile = File(...),
+    workspace_id: str = Form(...),
+    virtual_path: Optional[str] = Form(None),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
+    permission: bool = Depends(deps.PermissionChecker(["file:write"]))
+):
+    """
+    Directly upload file content with a virtual path.
+    Used by internal services (like data-service) to save results.
+    """
+    # 1. Read file content
+    contents = await file.read()
+    size = len(contents)
+    filename = file.filename
+    content_type = file.content_type or "text/csv"
+    
+    # 2. Handle virtual path (auto-create folders)
+    parent_id = None
+    if virtual_path:
+        # If virtual_path includes the filename at the end, strip it
+        path_parts = virtual_path.split("/")
+        if path_parts[-1] == filename:
+            folder_path = "/".join(path_parts[:-1])
+        else:
+            folder_path = virtual_path
+            
+        parent_id = _get_or_create_folders(
+            db, 
+            workspace_id, 
+            current_user.company_id, 
+            folder_path, 
+            current_user.id
+        )
+
+    # 3. Upload to MinIO
+    file_uuid = str(uuid.uuid4())
+    object_name = f"{workspace_id}/{file_uuid}-{filename}"
+    
+    try:
+        minio_client.upload_file(contents, object_name, content_type)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"File upload failed: {str(e)}")
+    
+    # 4. Save Metadata
+    db_file = FileMetadata(
+        id=file_uuid,
+        filename=filename,
+        content_type=content_type,
+        size=size,
+        minio_path=object_name,
+        workspace_id=workspace_id,
+        company_id=current_user.company_id,
+        parent_id=parent_id,
+        is_folder=False,
+        uploaded_by=current_user.id
     )
     db.add(db_file)
     db.commit()
@@ -521,12 +590,15 @@ async def upload_file(
 def create_folder(
     folder: file_schema.FolderCreate,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
     db_folder = FileMetadata(
         id=str(uuid.uuid4()),
         filename=folder.folder_name,
         workspace_id=folder.workspace_id,
+        company_id=current_user.company_id,
+        uploaded_by=current_user.id,
         parent_id=folder.parent_id,
         is_folder=True,
         content_type="directory",
@@ -542,9 +614,13 @@ def list_files(
     workspace_id: str,
     parent_id: Optional[str] = None,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
-    query = db.query(FileMetadata).filter(FileMetadata.workspace_id == workspace_id)
+    query = db.query(FileMetadata).filter(
+        FileMetadata.workspace_id == workspace_id,
+        FileMetadata.company_id == current_user.company_id
+    )
     
     if parent_id:
         query = query.filter(FileMetadata.parent_id == parent_id)
@@ -571,13 +647,62 @@ def calculate_folder_size(folder_id: str, db: Session) -> int:
             total_size += child.size or 0
     return total_size
 
+def _get_or_create_folders(db: Session, workspace_id: str, company_id: str, virtual_path: str, user_id: str) -> Optional[str]:
+    """
+    Given a path like 'pipelines/results/test', ensures all folders exist 
+    and returns the ID of the last folder.
+    """
+    if not virtual_path:
+        return None
+        
+    parts = [p for p in virtual_path.split("/") if p]
+    if not parts:
+        return None
+        
+    current_parent_id = None
+    
+    for part in parts:
+        # Check if folder exists
+        folder = db.query(FileMetadata).filter(
+            FileMetadata.workspace_id == workspace_id,
+            FileMetadata.company_id == company_id,
+            FileMetadata.parent_id == current_parent_id,
+            FileMetadata.filename == part,
+            FileMetadata.is_folder == True
+        ).first()
+        
+        if not folder:
+            # Create folder
+            folder = FileMetadata(
+                id=str(uuid.uuid4()),
+                filename=part,
+                workspace_id=workspace_id,
+                company_id=company_id,
+                parent_id=current_parent_id,
+                is_folder=True,
+                content_type="directory",
+                size=0,
+                uploaded_by=user_id
+            )
+            db.add(folder)
+            db.commit()
+            db.refresh(folder)
+        
+        current_parent_id = folder.id
+        
+    return current_parent_id
+
 @router.get("/{file_id}/download")
 def download_file(
     file_id: str,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
-    db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
+    db_file = db.query(FileMetadata).filter(
+        FileMetadata.id == file_id,
+        FileMetadata.company_id == current_user.company_id
+    ).first()
     if not db_file or db_file.is_folder:
         raise HTTPException(status_code=404, detail="File not found")
     
@@ -597,9 +722,13 @@ def download_file(
 def delete_file(
     file_id: str,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:manage"]))
 ):
-    db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
+    db_file = db.query(FileMetadata).filter(
+        FileMetadata.id == file_id,
+        FileMetadata.company_id == current_user.company_id
+    ).first()
     if not db_file:
         raise HTTPException(status_code=404, detail="File not found")
 
@@ -630,9 +759,13 @@ def update_file(
     file_id: str,
     file_update: file_schema.FileUpdate,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:write"]))
 ):
-    db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
+    db_file = db.query(FileMetadata).filter(
+        FileMetadata.id == file_id,
+        FileMetadata.company_id == current_user.company_id
+    ).first()
     if not db_file:
         raise HTTPException(status_code=404, detail="File not found")
 
@@ -658,10 +791,14 @@ def update_file(
 def get_file_preview(
     file_id: str,
     db: Session = Depends(get_db),
+    current_user: models.User = Depends(deps.get_current_user),
     permission: bool = Depends(deps.PermissionChecker(["file:read"]))
 ):
     """Universal file preview endpoint supporting 15+ formats."""
-    db_file = db.query(FileMetadata).filter(FileMetadata.id == file_id).first()
+    db_file = db.query(FileMetadata).filter(
+        FileMetadata.id == file_id,
+        FileMetadata.company_id == current_user.company_id
+    ).first()
     if not db_file or db_file.is_folder:
         raise HTTPException(status_code=404, detail="File not found")
 

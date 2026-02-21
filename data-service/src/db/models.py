@@ -21,6 +21,9 @@ class Dataset(Base):
     workspace_id = Column(String, index=True)
     created_by = Column(String)
     
+    # Flexible metadata (row count, col count, size, etc.)
+    resource_metadata = Column(JSON, nullable=True)
+    
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
 
@@ -40,6 +43,9 @@ class Pipeline(Base):
     company_id = Column(String, index=True)
     workspace_id = Column(String, index=True)
     created_by = Column(String)
+    
+    # Flexible metadata (last run, total steps, etc.)
+    resource_metadata = Column(JSON, nullable=True)
     
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())

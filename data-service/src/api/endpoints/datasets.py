@@ -71,14 +71,45 @@ async def preview_dataset(
         raise HTTPException(status_code=502, detail=f"File service unreachable: {str(e)}")
 
 @router.post("/import-file", response_model=schemas.Dataset)
-def import_dataset(
+async def import_dataset(
     dataset_in: schemas.DatasetCreate,
     db: Session = Depends(deps.get_db),
     current_user: Any = Depends(deps.get_current_user),
 ) -> Any:
     """Import a file as a dataset."""
+    resource_metadata = dataset_in.metadata or {}
+    
+    # If it's a file, try to enrich metadata from the file-manager-service
+    if dataset_in.source_type == "file":
+        try:
+            file_preview_url = f"{config.FILE_MANAGER_URL}/files/{dataset_in.source_id}/preview"
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                headers = {
+                    "X-Company-ID": current_user["company_id"],
+                    "X-Workspace-ID": current_user.get("workspace_id", ""),
+                }
+                if current_user.get("token"):
+                    headers["Authorization"] = current_user["token"]
+                
+                resp = await client.get(file_preview_url, headers=headers)
+                if resp.status_code == 200:
+                    preview_data = resp.json()
+                    file_meta = preview_data.get("metadata", {})
+                    # Add useful info to dataset metadata
+                    resource_metadata.update({
+                        "size_bytes": file_meta.get("size_bytes"),
+                        "num_rows": file_meta.get("num_rows"),
+                        "num_cols": file_meta.get("num_columns") or file_meta.get("num_cols"),
+                        "column_names": file_meta.get("column_names"),
+                        "dtypes": preview_data.get("table_data", {}).get("dtypes"),
+                        "extension": dataset_in.source_id.split(".")[-1] if "." in dataset_in.source_id else None
+                    })
+        except Exception as e:
+            print(f"Failed to enrich metadata for dataset: {e}")
+
     db_obj = models.Dataset(
-        **dataset_in.model_dump(),
+        **dataset_in.model_dump(exclude={"metadata"}),
+        metadata=metadata,
         company_id=current_user["company_id"],
         workspace_id=current_user["workspace_id"],
         created_by=current_user["user_id"]

@@ -8,7 +8,7 @@ async def proxy_request(
     method: Optional[str] = None,
     headers: Optional[dict] = None
 ):
-    client = httpx.AsyncClient()
+    client = httpx.AsyncClient(timeout=60.0)
     
     url = f"{target_url}{request.url.path}"
     print(f"Proxying to URL: {url} (Method: {method or request.method})")

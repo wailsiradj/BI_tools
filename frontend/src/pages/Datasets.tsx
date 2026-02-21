@@ -5,8 +5,9 @@ import {
     Database, Plus, FileText, Search,
     Trash2, Play, Table as TableIcon, Loader2, ArrowRight,
     Folder, ChevronRight, FileCode, Eye, Pencil, X,
-    Calendar, RefreshCw, Settings
+    RefreshCw, Settings, LayoutGrid, List, Filter, ArrowUpDown, Clock
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,11 +19,20 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 
+const formatFileSize = (bytes: number) => {
+    if (!bytes) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+};
+
 const Datasets = () => {
     const [datasets, setDatasets] = useState<any[]>([]);
     const [files, setFiles] = useState<any[]>([]);
     const workspaceId = useAuthStore(state => state.currentWorkspaceId);
     const [loading, setLoading] = useState(true);
+    const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
     const [isImportOpen, setIsImportOpen] = useState(false);
     const [importLoading, setImportLoading] = useState(false);
     const [newDataset, setNewDataset] = useState({ name: '', description: '', source_id: '' });
@@ -49,6 +59,8 @@ const Datasets = () => {
 
     // Search and Filter State
     const [searchQuery, setSearchQuery] = useState('');
+    const [filterSource, setFilterSource] = useState<string>('all');
+    const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name'>('newest');
 
     useEffect(() => {
         fetchDatasets();
@@ -203,19 +215,28 @@ const Datasets = () => {
 
     // Filtered Datasets
     const filteredDatasets = useMemo(() => {
-        return datasets.filter(ds => {
+        let result = datasets.filter(ds => {
             const matchesSearch = ds.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 ds.description?.toLowerCase().includes(searchQuery.toLowerCase());
-            return matchesSearch;
+            const matchesSource = filterSource === 'all' || ds.source_type === filterSource;
+            return matchesSearch && matchesSource;
         });
-    }, [datasets, searchQuery]);
+
+        return result.sort((a, b) => {
+            if (sortBy === 'name') return a.name.localeCompare(b.name);
+            const dateA = new Date(a.updated_at || a.created_at).getTime();
+            const dateB = new Date(b.updated_at || b.created_at).getTime();
+            return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
+        });
+    }, [datasets, searchQuery, filterSource, sortBy]);
 
     // Stats
     const stats = useMemo(() => {
         return {
             total: datasets.length,
-            cleaned: datasets.filter(ds => ds.description && ds.description.toLowerCase().includes('cleaned')).length || datasets.length,
-            issues: 0
+            totalRows: datasets.reduce((acc, ds) => acc + (ds.resource_metadata?.num_rows || 0), 0),
+            totalSize: datasets.reduce((acc, ds) => acc + (ds.resource_metadata?.size_bytes || 0), 0),
+            uniqueSources: new Set(datasets.map(ds => ds.source_id)).size
         };
     }, [datasets]);
 
@@ -383,124 +404,268 @@ const Datasets = () => {
                 </div>
 
                 {/* Stat Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
-                            <div className="h-2 w-2 rounded-full bg-zinc-400" />
-                            TOTAL DATASETS
-                        </div>
-                        <div className="space-y-1">
-                            <div className="text-4xl font-bold text-zinc-900">{stats.total}</div>
-                            <p className="text-xs text-zinc-400 font-medium">Configured data assets</p>
-                        </div>
-                    </Card>
-                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-500 uppercase tracking-wider">
-                            <div className="h-2 w-2 rounded-full bg-emerald-500" />
-                            CLEANED
-                        </div>
-                        <div className="space-y-1">
-                            <div className="text-4xl font-bold text-zinc-900">{stats.cleaned}</div>
-                            <p className="text-xs text-zinc-400 font-medium">Verified data collections</p>
-                        </div>
-                    </Card>
-                    <Card className="border-none bg-white rounded-2xl shadow-sm p-8 space-y-4">
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-red-500 uppercase tracking-wider">
-                            <div className="h-2 w-2 rounded-full bg-red-500" />
-                            ISSUE COUNT
-                        </div>
-                        <div className="space-y-1">
-                            <div className="text-4xl font-bold text-zinc-900">{stats.issues}</div>
-                            <p className="text-xs text-zinc-400 font-medium">Require synchronization</p>
-                        </div>
-                    </Card>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Total Datasets</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{stats.total}</h3>
+                    </div>
+                    <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Indexed Records</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{stats.totalRows.toLocaleString()}</h3>
+                    </div>
+                    <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Cumulative Storage</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{formatFileSize(stats.totalSize)}</h3>
+                    </div>
+                    <div className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2 text-indigo-600">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Unique Sources</p>
+                        <h3 className="text-3xl font-black">{stats.uniqueSources}</h3>
+                    </div>
                 </div>
 
-                {/* Search Bar */}
-                <div className="relative group max-w-sm">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                    <Input
-                        placeholder="Search datasets..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="h-10 pl-9 pr-4 bg-white border-zinc-200 rounded-lg text-sm font-medium transition-all focus:border-zinc-900"
-                    />
+                {/* Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="relative group flex-1 max-w-md">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                        <Input
+                            placeholder="Search datasets..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-10 h-10 bg-white border-zinc-200 rounded-lg focus:ring-zinc-900"
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+                            <div className="flex items-center px-3 py-1 gap-2 border-r border-zinc-100">
+                                <Filter size={12} className="text-zinc-400" />
+                                <select
+                                    value={filterSource}
+                                    onChange={(e) => setFilterSource(e.target.value)}
+                                    className="text-xs font-bold bg-transparent border-none focus:ring-0 p-0 text-zinc-600 outline-none cursor-pointer"
+                                >
+                                    <option value="all">All Sources</option>
+                                    <option value="file">Local File</option>
+                                    <option value="sql">Remote SQL</option>
+                                </select>
+                            </div>
+                            <div className="flex items-center px-3 py-1 gap-2">
+                                <ArrowUpDown size={12} className="text-zinc-400" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value as any)}
+                                    className="text-xs font-bold bg-transparent border-none focus:ring-0 p-0 text-zinc-600 outline-none cursor-pointer"
+                                >
+                                    <option value="newest">Newest First</option>
+                                    <option value="oldest">Oldest First</option>
+                                    <option value="name">Name A-Z</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setViewMode('grid')}
+                                className={cn("rounded-lg px-3 h-8", viewMode === 'grid' ? "bg-zinc-100 text-zinc-900 font-bold" : "text-zinc-400")}
+                            >
+                                <LayoutGrid className="h-4 w-4 mr-2" /> Grid
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setViewMode('table')}
+                                className={cn("rounded-lg px-3 h-8", viewMode === 'table' ? "bg-zinc-100 text-zinc-900 font-bold" : "text-zinc-400")}
+                            >
+                                <List className="h-4 w-4 mr-2" /> Table
+                            </Button>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Sources Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
-                    {loading ? (
-                        <div className="col-span-full py-20 text-center">
-                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-200" />
-                        </div>
-                    ) : filteredDatasets.length === 0 ? (
-                        <div className="col-span-full py-20 text-center bg-white rounded-2xl border border-dashed border-zinc-200">
-                            <h3 className="text-xl font-bold text-zinc-900">No datasets found</h3>
-                            <p className="text-zinc-400 mt-2 font-medium text-sm">Import your first dataset to start analysis.</p>
-                        </div>
-                    ) : filteredDatasets.map((ds) => (
-                        <Card
-                            key={ds.id}
-                            onClick={() => handlePreview(ds)}
-                            className="group relative bg-white border-none rounded-2xl shadow-sm hover:shadow-md transition-all p-8 space-y-8 cursor-pointer border border-transparent hover:border-zinc-100"
-                        >
-                            {/* Card Top */}
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className="p-3 bg-zinc-50 rounded-xl group-hover:bg-zinc-100 transition-colors">
-                                        <TableIcon className="h-5 w-5 text-zinc-400" />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-base text-zinc-900 line-clamp-1">{ds.name}</h3>
-                                        <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
-                                            {ds.source_type === 'file' ? `${ds.source_id.split('.').pop()} DATASET` : ds.source_type}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-600 border border-emerald-100">
-                                    <div className="h-1 w-1 rounded-full bg-emerald-500" />
-                                    Indexed
-                                </div>
+                {/* Sources Content */}
+                <div className="pb-20">
+                    {
+                        loading ? (
+                            <div className="col-span-full py-20 text-center">
+                                <Loader2 className="h-8 w-8 animate-spin mx-auto text-zinc-200" />
                             </div>
+                        ) : filteredDatasets.length === 0 ? (
+                            <div className="col-span-full py-20 text-center bg-white rounded-2xl border border-dashed border-zinc-200">
+                                <h3 className="text-xl font-bold text-zinc-900">No datasets found</h3>
+                                <p className="text-zinc-400 mt-2 font-medium text-sm">Import your first dataset to start analysis.</p>
+                            </div>
+                        ) : viewMode === 'grid' ? (
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {filteredDatasets.map((ds) => (
+                                    <Card
+                                        key={ds.id}
+                                        onClick={() => handlePreview(ds)}
+                                        className="group relative bg-white border-none rounded-2xl shadow-sm hover:shadow-md transition-all p-8 space-y-8 cursor-pointer border border-transparent hover:border-zinc-100"
+                                    >
+                                        {/* Card Top */}
+                                        <div className="flex items-start justify-between">
+                                            <div className="flex items-center gap-4">
+                                                <div className="p-3 bg-zinc-50 rounded-xl group-hover:bg-zinc-100 transition-colors">
+                                                    <TableIcon className="h-5 w-5 text-zinc-400" />
+                                                </div>
+                                                <div>
+                                                    <h3 className="font-bold text-base text-zinc-900 line-clamp-1">{ds.name}</h3>
+                                                    <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest mt-0.5">
+                                                        {ds.source_type === 'file' ? `${ds.source_id.split('.').pop()} DATASET` : ds.source_type}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-50 text-[10px] font-bold text-emerald-600 border border-emerald-100">
+                                                <div className="h-1 w-1 rounded-full bg-emerald-500" />
+                                                Indexed
+                                            </div>
+                                        </div>
 
-                            {/* Card Middle - Properties */}
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between text-[11px] font-medium">
-                                    <span className="text-zinc-400">Source Type</span>
-                                    <span className="text-zinc-900 font-bold uppercase">
-                                        {ds.source_type === 'file' ? 'Local File' : 'Remote Conn'}
-                                    </span>
-                                </div>
-                                <div className="flex items-center justify-between text-[11px] font-medium">
-                                    <span className="text-zinc-400">Resource ID</span>
-                                    <span className="text-zinc-900 font-bold font-mono">
-                                        {ds.source_id.substring(0, 8).toUpperCase()}...
-                                    </span>
-                                </div>
-                            </div>
+                                        {/* Card Middle - Properties */}
+                                        <div className="space-y-4">
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="space-y-1">
+                                                    <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest leading-none">Dimensions</p>
+                                                    <p className="text-[11px] font-bold text-zinc-700 mt-1.5 flex items-center gap-2">
+                                                        <LayoutGrid size={10} className="text-zinc-400" />
+                                                        {ds.resource_metadata?.num_rows ? `${ds.resource_metadata.num_rows} Rows` : 'Scanning...'}
+                                                    </p>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest leading-none">Disk Size</p>
+                                                    <p className="text-[11px] font-bold text-zinc-700 mt-1.5 flex items-center gap-2">
+                                                        <FileCode size={10} className="text-zinc-400" />
+                                                        {ds.resource_metadata?.size_bytes ? formatFileSize(ds.resource_metadata.size_bytes) : '---'}
+                                                    </p>
+                                                </div>
+                                            </div>
 
-                            {/* Card Bottom - Stats & Actions */}
-                            <div className="pt-6 border-t border-zinc-100 flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className="flex items-center gap-1 text-[10px] font-bold text-zinc-300">
-                                        <Calendar className="h-3 w-3" />
-                                        {new Date(ds.created_at).toLocaleDateString()}
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => { e.stopPropagation(); fetchDatasets(); }}>
-                                        <RefreshCw className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-red-600 hover:bg-red-50" onClick={(e) => openDelete(ds, e)}>
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => openEdit(ds, e)}>
-                                        <Settings className="h-4 w-4" />
-                                    </Button>
-                                </div>
+                                            <div className="space-y-2">
+                                                <p className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Column Schema</p>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {ds.resource_metadata?.column_names ? (
+                                                        ds.resource_metadata.column_names.slice(0, 4).map((col: string) => (
+                                                            <span key={col} className="px-2 py-0.5 rounded-md bg-zinc-50 text-[10px] font-bold text-zinc-500 border border-zinc-100 truncate max-w-[80px]">
+                                                                {col}
+                                                            </span>
+                                                        ))
+                                                    ) : (
+                                                        <span className="text-[10px] font-medium text-zinc-400 italic">No schema mapped</span>
+                                                    )}
+                                                    {ds.resource_metadata?.column_names?.length > 4 && (
+                                                        <span className="text-[10px] font-bold text-zinc-300">+{ds.resource_metadata.column_names.length - 4} more</span>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Card Bottom - Stats & Actions */}
+                                        <div className="pt-6 border-t border-zinc-100 flex items-center justify-between">
+                                            <div className="flex items-center gap-4">
+                                                <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
+                                                    <Clock className="h-3 w-3" />
+                                                    {new Date(ds.updated_at || ds.created_at).toLocaleDateString()}
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => { e.stopPropagation(); fetchDatasets(); }}>
+                                                    <RefreshCw className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-red-600 hover:bg-red-50" onClick={(e) => openDelete(ds, e)}>
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-300 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => openEdit(ds, e)}>
+                                                    <Settings className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </Card>
+                                ))}
                             </div>
-                        </Card>
-                    ))}
+                        ) : (
+                            <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                                <Table>
+                                    <TableHeader className="bg-zinc-50">
+                                        <TableRow className="hover:bg-transparent border-zinc-200">
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Name & ID</TableHead>
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Status</TableHead>
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Dimensions</TableHead>
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Columns Preview</TableHead>
+                                            <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12 text-right">Created</TableHead>
+                                            <TableHead className="w-[120px]"></TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {filteredDatasets.map(ds => (
+                                            <TableRow
+                                                key={ds.id}
+                                                className="group cursor-pointer hover:bg-zinc-50/50 border-zinc-100 transition-colors"
+                                                onClick={() => handlePreview(ds)}
+                                            >
+                                                <TableCell className="py-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="w-8 h-8 rounded-lg bg-zinc-50 flex items-center justify-center shrink-0 border border-zinc-100 mix-blend-multiply">
+                                                            <TableIcon className="h-4 w-4 text-zinc-400" />
+                                                        </div>
+                                                        <div>
+                                                            <p className="text-sm font-bold text-zinc-900 leading-none">{ds.name}</p>
+                                                            <p className="text-[10px] text-zinc-400 mt-1 font-medium">{ds.id.substring(0, 8)}</p>
+                                                        </div>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 border border-emerald-100">
+                                                        <div className="h-1 w-1 rounded-full bg-emerald-500" />
+                                                        Indexed
+                                                    </span>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex flex-col">
+                                                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">
+                                                            {ds.resource_metadata?.num_rows ? `${ds.resource_metadata.num_rows} Records` : 'Indexing...'}
+                                                        </span>
+                                                        <span className="text-xs font-bold text-zinc-900 mt-1">
+                                                            {ds.resource_metadata?.size_bytes ? formatFileSize(ds.resource_metadata.size_bytes) : '0 B'}
+                                                        </span>
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex items-center gap-1 overflow-hidden max-w-[200px]">
+                                                        {ds.resource_metadata?.column_names?.slice(0, 3).map((c: string) => (
+                                                            <span key={c} className="px-1.5 py-0.5 rounded bg-zinc-100 text-[9px] font-bold text-zinc-500 border border-zinc-200 whitespace-nowrap">
+                                                                {c}
+                                                            </span>
+                                                        ))}
+                                                        {(ds.resource_metadata?.column_names?.length || 0) > 3 && <span className="text-[9px] font-bold text-zinc-300">...</span>}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex items-center justify-end gap-1.5 text-xs font-bold text-zinc-700">
+                                                        <Clock size={10} className="text-zinc-400" />
+                                                        {new Date(ds.updated_at || ds.created_at).toLocaleDateString()}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell>
+                                                    <div className="flex justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1">
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => { e.stopPropagation(); fetchDatasets(); }}>
+                                                            <RefreshCw className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50" onClick={(e) => openDelete(ds, e)}>
+                                                            <Trash2 className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100" onClick={(e) => openEdit(ds, e)}>
+                                                            <Settings className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        )}
                 </div>
             </div>
 

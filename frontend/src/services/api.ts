@@ -91,6 +91,10 @@ export const dataApi = {
     updatePipeline: (id: string, data: any) => api.patch(`/pipelines/${id}`, data),
     deletePipeline: (id: string) => api.delete(`/pipelines/${id}`),
     executePipeline: (id: string) => api.post(`/pipelines/${id}/execute`),
+    getOperations: () => api.get('/pipelines/operations'),
+    previewStep: (pipelineId: string, datasetId: string, steps: any[]) =>
+        api.post(`/pipelines/${pipelineId}/preview-step`, { dataset_id: datasetId, steps }),
+    runPipeline: (id: string) => api.post(`/pipelines/${id}/run`),
 };
 
 export const invitationApi = {

@@ -7,6 +7,8 @@ class DatasetBase(BaseModel):
     description: Optional[str] = None
     source_type: str
     source_id: str
+    # Flexible metadata (row count, col count, size, etc.)
+    resource_metadata: Optional[Dict[str, Any]] = None
 
 class DatasetCreate(DatasetBase):
     pass
@@ -14,6 +16,7 @@ class DatasetCreate(DatasetBase):
 class DatasetUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
+    metadata: Optional[Dict[str, Any]] = None
 
 class Dataset(DatasetBase):
     id: str
@@ -30,6 +33,7 @@ class PipelineBase(BaseModel):
     dataset_id: str
     status: Optional[str] = "draft"
     structure: Dict[str, Any]
+    resource_metadata: Optional[Dict[str, Any]] = None
 
 class PipelineCreate(PipelineBase):
     pass
@@ -39,6 +43,7 @@ class PipelineUpdate(BaseModel):
     description: Optional[str] = None
     status: Optional[str] = None
     structure: Optional[Dict[str, Any]] = None
+    resource_metadata: Optional[Dict[str, Any]] = None
 
 class Pipeline(PipelineBase):
     id: str
