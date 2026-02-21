@@ -709,8 +709,8 @@ const UserManagement = () => {
                                 <Users className="h-7 w-7 text-white" />
                             </div>
                             <div>
-                                <h3 className="text-xl font-black">User Profile</h3>
-                                <p className="text-zinc-400 text-xs font-medium">Provisioning and access control</p>
+                                <DialogTitle className="text-xl font-black text-white">User Profile</DialogTitle>
+                                <DialogDescription className="text-zinc-400 text-xs font-medium">Provisioning and access control</DialogDescription>
                             </div>
                         </div>
                     </div>

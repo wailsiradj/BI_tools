@@ -109,7 +109,7 @@ async def import_dataset(
 
     db_obj = models.Dataset(
         **dataset_in.model_dump(exclude={"metadata"}),
-        metadata=metadata,
+        metadata=resource_metadata,
         company_id=current_user["company_id"],
         workspace_id=current_user["workspace_id"],
         created_by=current_user["user_id"]

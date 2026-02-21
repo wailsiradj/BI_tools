@@ -8,9 +8,13 @@ import {
     FileImage, FileTerminal, FileCode,
     Presentation, Database,
     FileSearch, Columns, BookOpen,
-    ChevronLeft, Table2, Type
+    ChevronLeft, Table2, Type,
+    Search, Filter, ArrowUpDown, LayoutGrid, List, Clock
 } from 'lucide-react';
 import { formatBytes, formatDate } from '../lib/utils';
+import { useMemo } from 'react';
+import { cn } from '@/lib/utils';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -484,6 +488,40 @@ const FileManager = () => {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editingName, setEditingName] = useState('');
 
+    // Search and Filter State
+    const [searchQuery, setSearchQuery] = useState('');
+    const [filterType, setFilterType] = useState<string>('all');
+    const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name'>('newest');
+    const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
+
+    // Stats
+    const stats = useMemo(() => {
+        return {
+            total: files.length,
+            folders: files.filter(f => f.is_folder).length,
+            files: files.filter(f => !f.is_folder).length,
+            totalSize: files.reduce((acc, f) => acc + (f.size || 0), 0)
+        };
+    }, [files]);
+
+    // Filtered and Sorted Files
+    const filteredFiles = useMemo(() => {
+        let result = files.filter(f => {
+            const matchesSearch = f.filename.toLowerCase().includes(searchQuery.toLowerCase());
+            const matchesType = filterType === 'all' ||
+                (filterType === 'folders' && f.is_folder) ||
+                (filterType === 'files' && !f.is_folder);
+            return matchesSearch && matchesType;
+        });
+
+        return result.sort((a, b) => {
+            if (sortBy === 'name') return a.filename.localeCompare(b.filename);
+            const dateA = new Date(a.created_at).getTime();
+            const dateB = new Date(b.created_at).getTime();
+            return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
+        });
+    }, [files, searchQuery, filterType, sortBy]);
+
     const startEditing = (file: FileMetadata) => {
         setEditingId(file.id);
         const nameWithoutExt = file.is_folder ? file.filename : file.filename.substring(0, file.filename.lastIndexOf('.'));
@@ -579,9 +617,10 @@ const FileManager = () => {
             toast.success('Folder created');
             setShowNewFolder(false);
             setNewFolderName('');
-            fetchFiles();
-        } catch (err) {
-            toast.error('Failed to create folder');
+        } catch (error: any) {
+            console.error("Failed to create folder", error);
+            const detail = error.response?.data?.detail || "Could not create folder";
+            toast.error(`Error: ${detail}`);
         } finally {
             setCreatingFolder(false);
         }
@@ -679,109 +718,200 @@ const FileManager = () => {
     };
 
     return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-6 border-zinc-200">
-                <div className="space-y-1">
-                    <h1 className="text-3xl font-bold tracking-tight text-zinc-900 font-display">Storage Manager</h1>
-                    <Breadcrumb>
-                        <BreadcrumbList>
-                            {breadcrumbs.map((b, i) => (
-                                <React.Fragment key={b.name + i}>
-                                    <BreadcrumbItem>
-                                        <BreadcrumbLink
-                                            className="cursor-pointer hover:text-zinc-900 transition-colors"
-                                            onClick={() => navigateToFolder(b.id, b.name)}
-                                        >
-                                            {b.name}
-                                        </BreadcrumbLink>
-                                    </BreadcrumbItem>
-                                    {i < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
-                                </React.Fragment>
-                            ))}
-                        </BreadcrumbList>
-                    </Breadcrumb>
-                </div>
-                <div className="flex items-center gap-3">
-                    <Button
-                        variant="outline"
-                        onClick={() => setShowNewFolder(true)}
-                        className="bg-white hover:bg-zinc-50 border-zinc-200"
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        New Folder
-                    </Button>
-                    <input
-                        type="file"
-                        id="file-upload"
-                        className="hidden"
-                        onChange={handleUpload}
-                        disabled={uploading}
-                    />
-                    <Button asChild variant="default" className="shadow-lg shadow-zinc-900/10 active:scale-95 transition-all bg-zinc-900 text-white hover:bg-zinc-800">
-                        <label htmlFor="file-upload" className="cursor-pointer">
-                            {uploading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Upload className="mr-2 h-4 w-4" />}
-                            {uploading ? 'Uploading...' : 'Upload File'}
-                        </label>
-                    </Button>
-                </div>
-            </div>
+        <div className="relative min-h-screen -m-8 p-8 overflow-hidden bg-[#F9FAFB]">
+            {/* Background Grid */}
+            <div className="absolute inset-0 pointer-events-none opacity-[0.03]"
+                style={{ backgroundImage: `linear-gradient(#000 1px,transparent 1px),linear-gradient(90deg,#000 1px,transparent 1px)`, backgroundSize: '40px 40px' }} />
 
-            <div>
-                {/* Access Denied State */}
-                {!hasPermission ? (
-                    <div className="py-12">
-                        <AccessDenied
-                            title="Restricted Folder Access"
-                            message="You do not have permission to view files in this workspace. Please contact your administrator for access."
+            <div className="relative z-10 space-y-10 animate-in fade-in duration-500">
+                {/* Header */}
+                <div className="flex items-start justify-between border-b pb-8 border-zinc-200/50">
+                    <div className="space-y-3">
+                        <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-100 text-zinc-500 border border-zinc-200 tracking-wider uppercase">
+                            WORKSPACE STORAGE
+                        </div>
+                        <div className="space-y-1">
+                            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 font-display">Storage Manager</h1>
+                            <Breadcrumb>
+                                <BreadcrumbList>
+                                    {breadcrumbs.map((b, i) => (
+                                        <React.Fragment key={b.name + i}>
+                                            <BreadcrumbItem>
+                                                <BreadcrumbLink
+                                                    className="cursor-pointer hover:text-zinc-900 transition-colors font-medium text-sm"
+                                                    onClick={() => navigateToFolder(b.id, b.name)}
+                                                >
+                                                    {b.name}
+                                                </BreadcrumbLink>
+                                            </BreadcrumbItem>
+                                            {i < breadcrumbs.length - 1 && <BreadcrumbSeparator />}
+                                        </React.Fragment>
+                                    ))}
+                                </BreadcrumbList>
+                            </Breadcrumb>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowNewFolder(true)}
+                            className="bg-white hover:bg-zinc-50 border-zinc-200 rounded-lg h-10 px-5 font-bold shadow-sm"
+                        >
+                            <Plus className="mr-2 h-4 w-4" />
+                            New Folder
+                        </Button>
+                        <input
+                            type="file"
+                            id="file-upload"
+                            className="hidden"
+                            onChange={handleUpload}
+                            disabled={uploading}
+                        />
+                        <Button asChild variant="default" className="bg-zinc-900 text-white hover:bg-zinc-800 rounded-lg h-10 px-5 font-bold shadow-sm active:scale-95 transition-all">
+                            <label htmlFor="file-upload" className="cursor-pointer">
+                                {uploading ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : <Upload className="mr-2 h-4 w-4" />}
+                                {uploading ? 'Uploading...' : 'Upload File'}
+                            </label>
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Stats */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <Card className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2 border-none">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Total Items</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{stats.total}</h3>
+                    </Card>
+                    <Card className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2 border-none">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Storage Used</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{formatBytes(stats.totalSize)}</h3>
+                    </Card>
+                    <Card className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2 border-none">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Folder Count</p>
+                        <h3 className="text-3xl font-black text-zinc-900">{stats.folders}</h3>
+                    </Card>
+                    <Card className="bg-white p-6 rounded-2xl border border-zinc-100 shadow-sm space-y-2 text-indigo-600 border-none">
+                        <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">File Count</p>
+                        <h3 className="text-3xl font-black">{stats.files}</h3>
+                    </Card>
+                </div>
+
+                {/* Toolbar */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                        <Input
+                            placeholder="Search in this folder..."
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            className="pl-10 h-10 bg-white border-zinc-200 rounded-lg focus:ring-zinc-900"
                         />
                     </div>
-                ) : (
-                    <div>
-                        {loading ? (
-                            <div className="h-64 flex flex-col items-center justify-center text-zinc-400 gap-4">
-                                <Loader2 className="animate-spin h-8 w-8 text-zinc-900" />
-                                <p className="text-sm font-medium">Fetching contents...</p>
+
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+                            <div className="flex items-center px-3 py-1 gap-2 border-r border-zinc-100">
+                                <Filter size={12} className="text-zinc-400" />
+                                <select
+                                    value={filterType}
+                                    onChange={(e) => setFilterType(e.target.value)}
+                                    className="text-xs font-bold bg-transparent border-none focus:ring-0 p-0 text-zinc-600 outline-none cursor-pointer"
+                                >
+                                    <option value="all">All Types</option>
+                                    <option value="folders">Folders</option>
+                                    <option value="files">Files</option>
+                                </select>
                             </div>
-                        ) : files.length === 0 ? (
-                            <div className="h-80 flex flex-col items-center justify-center text-center p-8">
-                                <div className="w-16 h-16 bg-zinc-100 rounded-full flex items-center justify-center mb-4 ring-8 ring-zinc-50">
-                                    <FolderOpen className="text-zinc-400 w-8 h-8" />
-                                </div>
-                                <h3 className="text-lg font-semibold text-zinc-900">This folder is empty</h3>
-                                <p className="text-zinc-500 text-sm max-w-[280px] mt-2">
-                                    Start by uploading files or creating subfolders to organize your data.
-                                </p>
+                            <div className="flex items-center px-3 py-1 gap-2">
+                                <ArrowUpDown size={12} className="text-zinc-400" />
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value as any)}
+                                    className="text-xs font-bold bg-transparent border-none focus:ring-0 p-0 text-zinc-600 outline-none cursor-pointer"
+                                >
+                                    <option value="newest">Newest First</option>
+                                    <option value="oldest">Oldest First</option>
+                                    <option value="name">Name A-Z</option>
+                                </select>
                             </div>
-                        ) : (
+                        </div>
+
+                        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-zinc-200 shadow-sm">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setViewMode('grid')}
+                                className={cn("rounded-lg px-3 h-8", viewMode === 'grid' ? "bg-zinc-100 text-zinc-900 font-bold" : "text-zinc-400")}
+                            >
+                                <LayoutGrid className="h-4 w-4 mr-2" /> Grid
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setViewMode('table')}
+                                className={cn("rounded-lg px-3 h-8", viewMode === 'table' ? "bg-zinc-100 text-zinc-900 font-bold" : "text-zinc-400")}
+                            >
+                                <List className="h-4 w-4 mr-2" /> Table
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Content */}
+                <div className="pb-20">
+                    {!hasPermission ? (
+                        <div className="py-20 text-center bg-white rounded-2xl border border-dashed border-zinc-200">
+                            <AccessDenied
+                                title="Restricted Folder Access"
+                                message="You do not have permission to view files in this workspace. Please contact your administrator for access."
+                            />
+                        </div>
+                    ) : loading ? (
+                        <div className="py-40 text-center h-full flex flex-col items-center justify-center gap-4">
+                            <Loader2 className="animate-spin h-10 w-10 text-zinc-900" />
+                            <p className="text-sm font-black text-zinc-400 uppercase tracking-widest animate-pulse">Scanning infrastructure...</p>
+                        </div>
+                    ) : filteredFiles.length === 0 ? (
+                        <div className="py-40 text-center bg-white rounded-2xl border border-dashed border-zinc-200 flex flex-col items-center justify-center">
+                            <div className="w-16 h-16 bg-zinc-50 rounded-full flex items-center justify-center mb-6 ring-8 ring-zinc-50/50">
+                                <FolderOpen className="text-zinc-300 w-8 h-8" />
+                            </div>
+                            <h3 className="text-xl font-bold text-zinc-900">No records discovered</h3>
+                            <p className="text-zinc-400 mt-2 font-medium text-sm max-w-[280px]">
+                                Start by uploading files or creating subfolders to organize your data assets.
+                            </p>
+                        </div>
+                    ) : viewMode === 'table' ? (
+                        <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
                             <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[45%]">Name</TableHead>
-                                        <TableHead>Size</TableHead>
-                                        <TableHead>Type</TableHead>
-                                        <TableHead>Modified</TableHead>
-                                        <TableHead className="text-right">Actions</TableHead>
+                                <TableHeader className="bg-zinc-50">
+                                    <TableRow className="hover:bg-transparent border-zinc-200">
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12 px-6">Name & ID</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Dimensions</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12">Registry Data</TableHead>
+                                        <TableHead className="text-[10px] font-black uppercase tracking-widest text-zinc-500 h-12 text-right px-6">Timestamp</TableHead>
+                                        <TableHead className="w-[100px]"></TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {files.map((file) => (
+                                    {filteredFiles.map((file) => (
                                         <TableRow
                                             key={file.id}
-                                            className="group hover:bg-zinc-50/80 transition-all cursor-default"
+                                            className="group cursor-pointer hover:bg-zinc-50/50 border-zinc-100 transition-colors"
                                             onDoubleClick={() => file.is_folder ? navigateToFolder(file.id, file.filename) : handlePreview(file)}
                                         >
-                                            <TableCell>
+                                            <TableCell className="py-4 px-6">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="p-2.5 bg-white rounded-lg border border-zinc-100 shadow-sm group-hover:border-zinc-200 transition-colors">
+                                                    <div className="p-2.5 bg-white rounded-lg border border-zinc-100 shadow-sm group-hover:border-zinc-200 transition-colors shrink-0">
                                                         {getFileIcon(file)}
                                                     </div>
-                                                    <div className="flex flex-col flex-1">
+                                                    <div className="flex flex-col flex-1 min-w-0">
                                                         {editingId === file.id ? (
                                                             <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                                                                 <Input
                                                                     value={editingName}
                                                                     onChange={(e) => setEditingName(e.target.value)}
-                                                                    className="h-7 text-xs"
+                                                                    className="h-8 text-sm font-semibold"
                                                                     autoFocus
                                                                     onKeyDown={(e) => {
                                                                         if (e.key === 'Enter') handleRename(file);
@@ -792,68 +922,66 @@ const FileManager = () => {
                                                                 {!file.is_folder && <span className="text-xs text-zinc-400">{getExtension(file.filename)}</span>}
                                                             </div>
                                                         ) : (
-                                                            <span
-                                                                className="font-semibold text-zinc-800 tracking-tight cursor-pointer hover:text-zinc-900 truncate max-w-[200px]"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    startEditing(file);
-                                                                }}
-                                                                title="Click to rename"
-                                                            >
-                                                                {file.filename}
-                                                            </span>
+                                                            <>
+                                                                <p className="text-sm font-bold text-zinc-900 leading-none truncate max-w-[200px]"
+                                                                    onClick={(e) => { e.stopPropagation(); startEditing(file); }}
+                                                                    title="Click to rename">
+                                                                    {file.filename}
+                                                                </p>
+                                                                <p className="text-[10px] text-zinc-400 mt-1.5 font-bold uppercase tracking-widest leading-none">
+                                                                    {file.is_folder ? 'Subfolder' : getFileConfig(file.filename).label}
+                                                                </p>
+                                                            </>
                                                         )}
-                                                        <span className="text-[10px] text-zinc-400 uppercase tracking-widest font-bold">
-                                                            {file.is_folder ? 'Folder' : getFileConfig(file.filename).label}
-                                                        </span>
                                                     </div>
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="text-zinc-500 font-mono text-xs">
-                                                {formatBytes(file.size)}
+                                            <TableCell>
+                                                {!file.is_folder && (
+                                                    <div className="flex flex-col">
+                                                        <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest leading-tight">Storage Size</span>
+                                                        <span className="text-xs font-bold text-zinc-900 mt-1 tabular-nums">{formatBytes(file.size)}</span>
+                                                    </div>
+                                                )}
                                             </TableCell>
                                             <TableCell>
                                                 {!file.is_folder && (
-                                                    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset uppercase tracking-wider ${getPreviewTypeColor(
-                                                        (() => {
-                                                            const ext = getExtension(file.filename);
-                                                            const map: Record<string, string> = {
-                                                                csv: 'table', tsv: 'table', xlsx: 'table', xls: 'table', parquet: 'table',
-                                                                pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image',
-                                                                pptx: 'presentation', ppt: 'presentation', docx: 'document', doc: 'document',
-                                                                db: 'database', sqlite: 'database', sqlite3: 'database',
-                                                                json: 'text', txt: 'text', md: 'text', py: 'text', js: 'text', ts: 'text',
-                                                            };
-                                                            return map[ext] || 'unsupported';
-                                                        })()
-                                                    )
-                                                        }`}>
+                                                    <span className={cn(
+                                                        "inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border",
+                                                        getPreviewTypeColor(
+                                                            (() => {
+                                                                const ext = getExtension(file.filename);
+                                                                const map: Record<string, string> = {
+                                                                    csv: 'table', tsv: 'table', xlsx: 'table', xls: 'table', parquet: 'table',
+                                                                    pdf: 'pdf', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image',
+                                                                    pptx: 'presentation', ppt: 'presentation', docx: 'document', doc: 'document',
+                                                                    db: 'database', sqlite: 'database', sqlite3: 'database',
+                                                                    json: 'text', txt: 'text', md: 'text', py: 'text', js: 'text', ts: 'text',
+                                                                };
+                                                                return map[ext] || 'unsupported';
+                                                            })()
+                                                        )
+                                                    )}>
                                                         {getFileConfig(file.filename).label}
                                                     </span>
                                                 )}
                                             </TableCell>
-                                            <TableCell className="text-zinc-500 text-xs font-medium">{formatDate(file.created_at)}</TableCell>
-                                            <TableCell className="text-right">
+                                            <TableCell className="text-right px-6">
+                                                <div className="flex items-center justify-end gap-1.5 text-xs font-bold text-zinc-700">
+                                                    <Clock size={10} className="text-zinc-400" />
+                                                    {formatDate(file.created_at)}
+                                                </div>
+                                            </TableCell>
+                                            <TableCell className="px-6">
                                                 <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     {file.is_folder ? (
                                                         <div className="flex items-center gap-1">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                                                                onClick={() => navigateToFolder(file.id, file.filename)}
-                                                            >
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                                                onClick={() => navigateToFolder(file.id, file.filename)}>
                                                                 <ChevronRight className="h-4 w-4" />
                                                             </Button>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="h-8 w-8 text-zinc-400 hover:text-red-600 hover:bg-red-50"
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleDelete(file);
-                                                                }}
-                                                            >
+                                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-zinc-400 hover:text-red-600 hover:bg-red-50"
+                                                                onClick={(e) => { e.stopPropagation(); handleDelete(file); }}>
                                                                 <Trash2 className="h-4 w-4" />
                                                             </Button>
                                                         </div>
@@ -864,20 +992,20 @@ const FileManager = () => {
                                                                     <MoreVertical className="h-4 w-4 text-zinc-400" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end" className="w-48">
-                                                                <DropdownMenuItem onClick={() => handlePreview(file)}>
+                                                            <DropdownMenuContent align="end" className="w-48 bg-white/95 backdrop-blur-sm rounded-xl border-zinc-200/60 shadow-xl">
+                                                                <DropdownMenuItem onClick={() => handlePreview(file)} className="hover:bg-zinc-50 px-3 py-2 text-sm font-semibold">
                                                                     <Eye className="mr-2 h-4 w-4" />
                                                                     <span>Preview</span>
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuItem asChild>
+                                                                <DropdownMenuItem asChild className="hover:bg-zinc-50 px-3 py-2 text-sm font-semibold">
                                                                     <a href={fileApi.getDownloadUrl(file.id)} target="_blank" rel="noopener noreferrer">
                                                                         <Download className="mr-2 h-4 w-4" />
                                                                         <span>Download</span>
                                                                     </a>
                                                                 </DropdownMenuItem>
-                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuSeparator className="bg-zinc-100 my-1" />
                                                                 <DropdownMenuItem
-                                                                    className="text-red-600 focus:text-red-600 focus:bg-red-50"
+                                                                    className="text-red-600 focus:text-red-600 focus:bg-red-50 px-3 py-2 text-sm font-semibold"
                                                                     onClick={() => handleDelete(file)}
                                                                 >
                                                                     <Trash2 className="mr-2 h-4 w-4" />
@@ -892,9 +1020,109 @@ const FileManager = () => {
                                     ))}
                                 </TableBody>
                             </Table>
-                        )}
-                    </div>
-                )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                            {filteredFiles.map((file) => (
+                                <Card
+                                    key={file.id}
+                                    onDoubleClick={() => file.is_folder ? navigateToFolder(file.id, file.filename) : handlePreview(file)}
+                                    className="group relative bg-white border border-zinc-200/60 rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 p-6 flex flex-col gap-6 cursor-pointer hover:border-zinc-300/80"
+                                >
+                                    <div className="flex items-start justify-between">
+                                        <div className="p-3 bg-zinc-50 rounded-xl group-hover:bg-zinc-100 transition-colors shrink-0">
+                                            {getFileIcon(file)}
+                                        </div>
+                                        <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-8 w-8 -mr-2">
+                                                        <MoreVertical className="h-4 w-4 text-zinc-400" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-48 bg-white/95 backdrop-blur-sm rounded-xl border-zinc-200/60 shadow-xl">
+                                                    <DropdownMenuItem onClick={() => handlePreview(file)} className="hover:bg-zinc-50 px-3 py-2 text-sm font-semibold">
+                                                        <Eye className="mr-2 h-4 w-4" />
+                                                        <span>Preview</span>
+                                                    </DropdownMenuItem>
+                                                    {!file.is_folder && (
+                                                        <DropdownMenuItem asChild className="hover:bg-zinc-50 px-3 py-2 text-sm font-semibold">
+                                                            <a href={fileApi.getDownloadUrl(file.id)} target="_blank" rel="noopener noreferrer">
+                                                                <Download className="mr-2 h-4 w-4" />
+                                                                <span>Download</span>
+                                                            </a>
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    <DropdownMenuItem onClick={() => startEditing(file)} className="hover:bg-zinc-50 px-3 py-2 text-sm font-semibold">
+                                                        <Type className="mr-2 h-4 w-4" />
+                                                        <span>Rename</span>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator className="bg-zinc-100 my-1" />
+                                                    <DropdownMenuItem
+                                                        className="text-red-600 focus:text-red-600 focus:bg-red-50 px-3 py-2 text-sm font-semibold"
+                                                        onClick={(e) => { e.stopPropagation(); handleDelete(file); }}
+                                                    >
+                                                        <Trash2 className="mr-2 h-4 w-4" />
+                                                        <span>Delete</span>
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-1 mt-auto">
+                                        {editingId === file.id ? (
+                                            <div className="flex flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+                                                <Input
+                                                    value={editingName}
+                                                    onChange={(e) => setEditingName(e.target.value)}
+                                                    className="h-8 text-sm font-semibold"
+                                                    autoFocus
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter') handleRename(file);
+                                                        if (e.key === 'Escape') setEditingId(null);
+                                                    }}
+                                                    onBlur={() => handleRename(file)}
+                                                />
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <h3 className="font-bold text-sm text-zinc-900 line-clamp-2 leading-tight group-hover:text-zinc-700 transition-colors">
+                                                    {file.filename}
+                                                </h3>
+                                                <p className="text-[10px] font-black text-zinc-400 uppercase tracking-widest leading-none mt-2">
+                                                    {file.is_folder ? 'Subfolder' : getFileConfig(file.filename).label}
+                                                </p>
+                                            </>
+                                        )}
+                                    </div>
+
+                                    {!file.is_folder && (
+                                        <div className="pt-4 border-t border-zinc-100 flex items-center justify-between mt-auto">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
+                                                <Database className="h-3 w-3" />
+                                                {formatBytes(file.size)}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 text-[10px] font-bold text-zinc-400">
+                                                <Clock className="h-3 w-3" />
+                                                {formatDate(file.created_at)}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {file.is_folder && (
+                                        <div className="pt-4 border-t border-zinc-100 flex items-center justify-between mt-auto">
+                                            <div className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">
+                                                Directory Asset
+                                            </div>
+                                            <ChevronRight className="h-4 w-4 text-zinc-300 group-hover:text-zinc-900 group-hover:translate-x-1 transition-all" />
+                                        </div>
+                                    )}
+                                </Card>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* New Folder Dialog */}

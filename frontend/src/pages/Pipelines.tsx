@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -34,7 +34,7 @@ import { RunPipelineDialog } from './pipeline/RunPipelineDialog';
 const initialStructure = { nodes: [], edges: [], steps: [], result_nodes: [], is_template: false };
 
 // nodeTypes must be defined OUTSIDE the component to prevent ReactFlow warning #002
-const STABLE_NODE_TYPES = NODE_TYPES;
+const nodeTypes = NODE_TYPES;
 
 const Pipelines = () => {
     // ── List view state ──────────────────────────────────────────────────────
@@ -501,7 +501,10 @@ const Pipelines = () => {
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="sm:max-w-sm bg-white rounded-2xl border-none shadow-2xl">
-                                    <DialogHeader><DialogTitle>Add Source Dataset</DialogTitle></DialogHeader>
+                                    <DialogHeader>
+                                        <DialogTitle>Add Source Dataset</DialogTitle>
+                                        <DialogDescription>Select a dataset to use as a source for this pipeline.</DialogDescription>
+                                    </DialogHeader>
                                     <div className="space-y-2 p-4 text-zinc-900">
                                         {datasets.map(d => (
                                             <button key={d.id} onClick={() => { addDatasetSource(d.id); toast.success(`${d.name} added`); }}
@@ -532,12 +535,12 @@ const Pipelines = () => {
                 {/* Canvas + Side Panel */}
                 <div className="flex-1 relative overflow-hidden">
                     <ReactFlow
-                        nodes={nodes.map(n => ({ ...n, data: { ...n.data, onNodeClick: () => handleNodeClick(n.id) } }))}
+                        nodes={nodes}
                         edges={edges}
                         onNodesChange={onNodesChange}
                         onEdgesChange={onEdgesChange}
                         onConnect={onConnect}
-                        nodeTypes={STABLE_NODE_TYPES}
+                        nodeTypes={nodeTypes}
                         fitView
                         className="bg-[#F9FAFB]/50"
                     >

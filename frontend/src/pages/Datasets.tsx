@@ -78,8 +78,8 @@ const Datasets = () => {
         try {
             const res = await dataApi.getDatasets();
             setDatasets(res.data);
-        } catch (error) {
-            toast.error("Failed to fetch datasets");
+        } catch (error: any) {
+            toast.error(`Failed to fetch datasets: ${error.response?.data?.detail || ""}`);
         } finally {
             setLoading(false);
         }
@@ -90,9 +90,10 @@ const Datasets = () => {
         try {
             const res = await fileApi.list(workspaceId, folderId);
             setFiles(res.data);
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to fetch files", error);
-            toast.error("Failed to load files");
+            const detail = error.response?.data?.detail || "Could not load files";
+            toast.error(`Error: ${detail}`);
         }
     };
 
@@ -833,14 +834,15 @@ const Datasets = () => {
                             <Trash2 className="h-10 w-10" />
                         </div>
 
-                        <h2 className="text-2xl font-black text-zinc-900 tracking-tight mb-4">
-                            Remove Data Asset
-                        </h2>
-
-                        <p className="text-zinc-500 font-medium text-base mb-10 leading-relaxed px-2">
-                            Are you certain you want to remove <span className="text-zinc-900 font-bold underline decoration-red-500/20 underline-offset-4 decoration-2">{deleteDataset?.name}</span>?
-                            The indexed records will be purged from the registry.
-                        </p>
+                        <DialogHeader className="flex flex-col items-center p-0 space-y-0">
+                            <DialogTitle className="text-2xl font-black text-zinc-900 tracking-tight mb-4 mt-0">
+                                Remove Data Asset
+                            </DialogTitle>
+                            <DialogDescription className="text-zinc-500 font-medium text-base mb-10 leading-relaxed px-2">
+                                Are you certain you want to remove <span className="text-zinc-900 font-bold underline decoration-red-500/20 underline-offset-4 decoration-2">{deleteDataset?.name}</span>?
+                                The indexed records will be purged from the registry.
+                            </DialogDescription>
+                        </DialogHeader>
 
                         <div className="w-full space-y-4">
                             <Button

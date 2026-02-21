@@ -62,6 +62,11 @@ class PermissionChecker:
             if ws_role and ws_role.role:
                 user_permissions.update({p.name for p in ws_role.role.permissions})
 
+        # DEBUG: Log permissions for troubleshooting 403
+        print(f"DEBUG: Checking permissions for user {current_user.id} in workspace {x_workspace_id}")
+        print(f"DEBUG: Required: {self.required_permissions}")
+        print(f"DEBUG: Found: {list(user_permissions)}")
+
         # 3. Check for required permissions
         for perm in self.required_permissions:
             resource_part = perm.split(":")[0] if ":" in perm else None
