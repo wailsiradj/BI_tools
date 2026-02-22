@@ -8,6 +8,7 @@ import base64
 import json
 import sqlite3
 import tempfile
+import chardet
 import os
 
 from src.db.session import get_db
@@ -98,7 +99,7 @@ def preview_table(data: bytes, filename: str, content_type: Optional[str] = None
             buffer.seek(0)
             xls = pd.ExcelFile(buffer, engine='openpyxl')
             sheet_names = xls.sheet_names
-            pdf = pd.read_excel(xls, sheet_name=sheet_names[0], nrows=200)
+            pdf = pd.read_excel(xls, sheet_name=sheet_names[0], nrows=50)
             # Replace NaN with None for JSON serialization
             pdf = pdf.where(pdf.notna(), None)
             columns = list(pdf.columns.astype(str))
@@ -120,24 +121,38 @@ def preview_table(data: bytes, filename: str, content_type: Optional[str] = None
             }
 
         if is_parquet:
-            df = pl.read_parquet(buffer, n_rows=200)
+            df = pl.read_parquet(buffer, n_rows=50)
         else:
+            # Detect encoding dynamically
+            detected = chardet.detect(data[:10000])
+            encoding = detected.get("encoding", "utf-8") or "utf-8"
+            try:
+                text_content = data.decode(encoding)
+            except UnicodeDecodeError:
+                text_content = data.decode(encoding, errors="replace")
+                
+            utf8_data = text_content.encode("utf-8")
+            txt_buffer = io.BytesIO(utf8_data)
+            
             # Default to text-based tabular (CSV/TSV) or force try if no extension
             separator = '\t' if is_tsv else ','
+            if not is_tsv and text_content[:2000].count(';') > text_content[:2000].count(','):
+                separator = ';'
+
             try:
-                df = pl.read_csv(buffer, separator=separator, n_rows=200, ignore_errors=True, truncate_ragged_lines=True)
-                if df.width <= 1 and not is_tsv: # Possibly wrong delimiter
-                     buffer.seek(0)
-                     df = pl.read_csv(buffer, separator=';', n_rows=200, ignore_errors=True)
+                df = pl.read_csv(txt_buffer, separator=separator, n_rows=50, ignore_errors=True, truncate_ragged_lines=True)
+                if df.width <= 1 and not is_tsv and separator == ',': # Possibly wrong delimiter
+                     txt_buffer.seek(0)
+                     df = pl.read_csv(txt_buffer, separator=';', n_rows=50, ignore_errors=True)
             except Exception:
                 # Fallback to pandas for difficult files
-                buffer.seek(0)
+                txt_buffer.seek(0)
                 import pandas as pd
                 try:
-                    pdf = pd.read_csv(buffer, sep=None, nrows=200, on_bad_lines='skip', engine='python')
+                    pdf = pd.read_csv(txt_buffer, sep=None, nrows=50, on_bad_lines='skip', engine='python')
                 except:
-                    buffer.seek(0)
-                    pdf = pd.read_csv(buffer, sep=';', nrows=200, on_bad_lines='skip', engine='python')
+                    txt_buffer.seek(0)
+                    pdf = pd.read_csv(txt_buffer, sep=';', nrows=50, on_bad_lines='skip', engine='python')
                 
                 pdf = pdf.where(pdf.notna(), None)
                 # Return pandas results directly to avoid pyarrow dependency for interop
@@ -378,10 +393,15 @@ def preview_document(data: bytes, filename: str) -> dict:
 def preview_text(data: bytes, filename: str) -> dict:
     """Preview text/code/JSON files."""
     ext = get_extension(filename)
+    
+    # Detect encoding dynamically
+    detected = chardet.detect(data[:10000])
+    encoding = detected.get("encoding", "utf-8") or "utf-8"
+    
     try:
-        text = data.decode('utf-8', errors='replace')
-    except Exception:
-        text = data.decode('latin-1', errors='replace')
+        text = data.decode(encoding)
+    except UnicodeDecodeError:
+        text = data.decode(encoding, errors='replace')
 
     lines = text.split('\n')
     total_lines = len(lines)
@@ -392,7 +412,7 @@ def preview_text(data: bytes, filename: str) -> dict:
     metadata = {
         "total_lines": total_lines,
         "size_bytes": len(data),
-        "encoding": "utf-8",
+        "encoding": encoding,
         "language": ext,
     }
 

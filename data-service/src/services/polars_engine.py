@@ -1,6 +1,7 @@
 import polars as pl
 import io
 import json
+import chardet
 from typing import List, Dict, Any, Optional
 
 
@@ -146,63 +147,60 @@ class PolarsEngine:
     def load_data(file_content: bytes, filename: str) -> pl.DataFrame:
         lower = filename.lower()
         if lower.endswith(".csv"):
-            # Try to detect common delimiters or fallback
-            # We try UTF-8 first for sampling, then latin-1 if it fails
+            # 1. Detect encoding dynamically
+            detected = chardet.detect(file_content[:10000])
+            encoding = detected.get("encoding", "utf-8") or "utf-8"
+            
+            # Decode to string safely
             try:
-                sample = file_content[:2000].decode("utf-8")
+                text_content = file_content.decode(encoding)
             except UnicodeDecodeError:
-                sample = file_content[:2000].decode("latin-1", errors="ignore")
+                # Fallback if detection is slightly off
+                text_content = file_content.decode(encoding, errors="replace")
+                
+            sample = text_content[:2000]
             
+            # 2. Detect separator
             separator = ","
-            if sample.count(";") > sample.count(","):
+            if sample.count(";") > sample.count(",") and sample.count(";") > sample.count("\t"):
                 separator = ";"
+            elif sample.count("\t") > sample.count(","):
+                separator = "\t"
+                
+            # 3. Always convert to UTF-8 bytes for Polars
+            utf8_data = text_content.encode("utf-8")
             
-            # Polars expects UTF-8. If the content is not UTF-8,
-            # we try to decode and re-encode, or use ignore_errors.
-            encodings = ["utf-8", "latin-1"]
-            
-            last_err = None
-            for enc in encodings:
-                try:
-                    data = file_content
-                    if enc != "utf-8":
-                        # If not utf-8, decode and re-encode to utf-8 bytes for polars
-                        text = file_content.decode(enc, errors="replace")
-                        data = text.encode("utf-8")
-                    
-                    # 1. Standard attempt with detected separator
-                    try:
-                        return pl.read_csv(
-                            io.BytesIO(data),
-                            separator=separator,
-                            infer_schema_length=10000,
-                            truncate_ragged_lines=True
-                        )
-                    except Exception:
-                        # 2. If structural failure (like "not properly escaped"), 
-                        # try disabling quote parsing. This handles messy legacy data.
-                        return pl.read_csv(
-                            io.BytesIO(data),
-                            separator=separator,
-                            quote_char=None,
-                            infer_schema_length=10000,
-                            truncate_ragged_lines=True
-                        )
-                except Exception as e:
-                    last_err = e
-                    continue
-            
-            # Final fallback if all failed: try with common separator but ignore everything
+            # 4. Standard attempt with detected separator
             try:
                 return pl.read_csv(
-                    io.BytesIO(file_content),
+                    io.BytesIO(utf8_data),
                     separator=separator,
-                    infer_schema_length=0,
-                    ignore_errors=True,
+                    infer_schema_length=10000,
                     truncate_ragged_lines=True
                 )
             except Exception:
-                raise last_err or Exception("Failed to parse CSV with any encoding or structure")
+                # 5. If structural failure (like "not properly escaped"), 
+                # try disabling quote parsing. This handles messy legacy data.
+                try:
+                    return pl.read_csv(
+                        io.BytesIO(utf8_data),
+                        separator=separator,
+                        quote_char=None,
+                        infer_schema_length=10000,
+                        truncate_ragged_lines=True
+                    )
+                except Exception as e:
+                    # Final fallback if all failed: try with common separator but ignore everything
+                    try:
+                        return pl.read_csv(
+                            io.BytesIO(utf8_data),
+                            separator=separator,
+                            infer_schema_length=0,
+                            ignore_errors=True,
+                            truncate_ragged_lines=True
+                        )
+                    except Exception:
+                        raise e
         elif lower.endswith((".xlsx", ".xls")):
             return pl.read_excel(io.BytesIO(file_content))
         elif lower.endswith(".parquet"):

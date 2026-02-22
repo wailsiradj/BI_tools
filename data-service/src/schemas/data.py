@@ -16,7 +16,7 @@ class DatasetCreate(DatasetBase):
 class DatasetUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
+    resource_metadata: Optional[Dict[str, Any]] = None
 
 class Dataset(DatasetBase):
     id: str

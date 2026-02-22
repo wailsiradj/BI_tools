@@ -124,7 +124,13 @@ async def preview_step(
 
     try:
         df = await _fetch_dataset_df(dataset, current_user)
+        # Limit to 50 rows for fast preview computation
+        if df.height > 50:
+            df = df.head(50)
     except Exception as e:
+        import traceback
+        print("ERROR IN PREVIEW_STEP fetch_dataset_df:")
+        traceback.print_exc()
         raise HTTPException(status_code=502, detail=f"Could not fetch source file: {e}")
 
     # Apply each step in order
@@ -141,6 +147,8 @@ async def preview_step(
                 raise HTTPException(status_code=404, detail=f"Join dataset {right_dataset_id} not found")
             try:
                 right_df = await _fetch_dataset_df(right_dataset, current_user)
+                if right_df.height > 50:
+                    right_df = right_df.head(50)
             except Exception as e:
                 raise HTTPException(status_code=502, detail=f"Could not fetch join dataset: {e}")
             left_on = step.params.get("left_on")

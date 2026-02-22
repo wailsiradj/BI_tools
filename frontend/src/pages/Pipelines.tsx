@@ -141,15 +141,15 @@ const Pipelines = () => {
                 id: `source-${primaryId}`,
                 type: 'sourceNode',
                 position: { x: 200, y: 80 },
-                data: { label: primaryDs?.name || 'Source', node_type: 'source', dataset_id: primaryId, onNodeClick: () => { } }
+                data: { label: primaryDs?.name || 'Source', node_type: 'source', dataset_id: primaryId }
             };
             const extraNodes: Node[] = selectedDatasetIds.slice(1).map((dsId, i) => {
                 const ds = datasets.find(d => d.id === dsId);
                 return {
-                    id: `source-${dsId}`,
+                    id: `source-${dsId}-${Date.now()}`,
                     type: 'sourceNode',
                     position: { x: 200 + (i + 1) * 250, y: 80 },
-                    data: { label: ds?.name || 'Source', node_type: 'source', dataset_id: dsId, onNodeClick: () => { } }
+                    data: { label: ds?.name || 'Source', node_type: 'source', dataset_id: dsId }
                 };
             });
             const structure = { ...initialStructure, nodes: [sourceNode, ...extraNodes], edges: [] };
@@ -174,11 +174,7 @@ const Pipelines = () => {
     const openDesigner = (pipeline: any) => {
         setActivePipeline(pipeline);
         const s = pipeline.structure || initialStructure;
-        const injectedNodes = (s.nodes || []).map((n: Node) => ({
-            ...n,
-            data: { ...n.data, onNodeClick: () => handleNodeClick(n.id) }
-        }));
-        setNodes(injectedNodes);
+        setNodes(s.nodes || []);
         setEdges(s.edges || []);
         // Build nodeSteps from structure.steps (array per node)
         const nsMap: NodeStepMap = {};
@@ -195,26 +191,6 @@ const Pipelines = () => {
     const onNodesChange = useCallback((changes: NodeChange[]) => setNodes(nds => applyNodeChanges(changes, nds)), []);
     const onEdgesChange = useCallback((changes: EdgeChange[]) => setEdges(eds => applyEdgeChanges(changes, eds)), []);
     const onConnect = useCallback((params: Connection) => setEdges(eds => addEdge(params, eds)), []);
-
-    // ── Node click → load panel preview ──────────────────────────────────────
-    const handleNodeClick = async (nodeId: string) => {
-        setSelectedNodeId(nodeId);
-        setPanelPreview(null);
-        setPanelPreviewLoading(true);
-
-        const node = nodes.find(n => n.id === nodeId);
-        if (!node) return;
-
-        // Determine dataset + accumulated steps up to this node
-        const { datasetId, accSteps } = resolveNodeChain(nodeId);
-        if (!datasetId || !activePipeline) { setPanelPreviewLoading(false); return; }
-
-        try {
-            const res = await dataApi.previewStep(activePipeline.id, datasetId, accSteps);
-            setPanelPreview(res.data);
-        } catch { toast.error('Failed to load node preview'); }
-        finally { setPanelPreviewLoading(false); }
-    };
 
     /** Walk the edge graph backwards to collect: source dataset id + ordered steps */
     const resolveNodeChain = useCallback((nodeId: string): { datasetId: string | null; accSteps: any[] } => {
@@ -235,6 +211,29 @@ const Pipelines = () => {
         };
         return walk(nodeId);
     }, [nodes, edges, nodeSteps]);
+
+    // ── Node click → load panel preview ──────────────────────────────────────
+    const handleNodeClick = useCallback(async (nodeId: string) => {
+        setSelectedNodeId(nodeId);
+        setPanelPreview(null);
+        setPanelPreviewLoading(true);
+
+        const { datasetId, accSteps } = resolveNodeChain(nodeId);
+        if (!datasetId || !activePipeline) {
+            setPanelPreviewLoading(false);
+            return;
+        }
+
+        try {
+            const res = await dataApi.previewStep(activePipeline.id, datasetId, accSteps);
+            setPanelPreview(res.data);
+        } catch (error) {
+            console.error("Preview failed:", error);
+            toast.error('Failed to load node preview');
+        } finally {
+            setPanelPreviewLoading(false);
+        }
+    }, [activePipeline, resolveNodeChain]);
 
     // ── Operation selected from panel → open dialog ───────────────────────────
     const handleOperationSelect = (opKey: string, opDef: any) => {
@@ -375,7 +374,7 @@ const Pipelines = () => {
             id: newId,
             type: 'sourceNode',
             position: { x: nodes.length * 250, y: 80 },
-            data: { label: ds?.name || 'Source', node_type: 'source', dataset_id: dsId, onNodeClick: () => handleNodeClick(newId) }
+            data: { label: ds?.name || 'Source', node_type: 'source', dataset_id: dsId }
         };
         setNodes((prev: Node[]) => [...prev, newNode]);
     };
@@ -540,6 +539,7 @@ const Pipelines = () => {
                         onNodesChange={onNodesChange}
                         onEdgesChange={onEdgesChange}
                         onConnect={onConnect}
+                        onNodeClick={(_, node) => handleNodeClick(node.id)}
                         nodeTypes={nodeTypes}
                         fitView
                         className="bg-[#F9FAFB]/50"

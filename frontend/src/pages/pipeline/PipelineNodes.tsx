@@ -13,7 +13,6 @@ export interface PipelineNode {
         step_count?: number;
         status?: string;
         is_result?: boolean;
-        onNodeClick?: (nodeId: string) => void;
     };
     position: { x: number; y: number };
     style?: React.CSSProperties;
@@ -31,7 +30,6 @@ export interface NodeStepMap {
 export const SourceNode = ({ data, selected }: { data: PipelineNode['data'], selected: boolean }) => (
     <div
         className="bg-zinc-900 text-white rounded-[2rem] px-8 py-6 w-full h-full shadow-2xl cursor-pointer hover:ring-4 hover:ring-zinc-900/10 transition-all border border-zinc-800 flex items-center"
-        onClick={() => data.onNodeClick?.("")}
     >
         <NodeResizer minWidth={240} minHeight={80} isVisible={selected} lineClassName="border-zinc-400" handleClassName="h-3 w-3 bg-white border-2 border-zinc-900 rounded" />
         <Handle type="source" position={Position.Bottom} className="!w-4 !h-4 !bg-zinc-700 !border-2 !border-zinc-900 hover:!bg-zinc-400 transition-colors" />
@@ -51,7 +49,6 @@ export const TransformNode = ({ data, selected }: { data: PipelineNode['data'], 
     return (
         <div
             className="bg-white border-none rounded-[2rem] px-8 py-6 w-full h-full shadow-[0_8px_30px_rgb(0,0,0,0.04)] ring-1 ring-zinc-200 cursor-pointer hover:ring-zinc-900 transition-all relative group flex items-center"
-            onClick={() => data.onNodeClick?.("")}
         >
             <NodeResizer minWidth={240} minHeight={80} isVisible={selected} lineClassName="border-zinc-400" handleClassName="h-3 w-3 bg-white border-2 border-zinc-900 rounded" />
             <Handle type="target" position={Position.Top} className="!w-4 !h-4 !bg-zinc-200 !border-2 !border-white hover:!bg-zinc-900 transition-colors" />
@@ -81,7 +78,6 @@ export const TransformNode = ({ data, selected }: { data: PipelineNode['data'], 
 export const ResultNode = ({ data, selected }: { data: PipelineNode['data'], selected: boolean }) => (
     <div
         className="bg-emerald-50 border-none rounded-[2rem] px-8 py-6 w-full h-full shadow-[0_8px_30px_rgb(16,185,129,0.06)] ring-1 ring-emerald-200 cursor-pointer hover:ring-emerald-500 transition-all relative flex items-center"
-        onClick={() => data.onNodeClick?.("")}
     >
         <NodeResizer minWidth={240} minHeight={80} isVisible={selected} lineClassName="border-emerald-400" handleClassName="h-3 w-3 bg-white border-2 border-emerald-500 rounded" />
         <Handle type="target" position={Position.Top} className="!w-4 !h-4 !bg-emerald-300 !border-2 !border-white hover:!bg-emerald-500 transition-colors" />

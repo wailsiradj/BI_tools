@@ -77,7 +77,7 @@ async def import_dataset(
     current_user: Any = Depends(deps.get_current_user),
 ) -> Any:
     """Import a file as a dataset."""
-    resource_metadata = dataset_in.metadata or {}
+    resource_metadata = dataset_in.resource_metadata or {}
     
     # If it's a file, try to enrich metadata from the file-manager-service
     if dataset_in.source_type == "file":
@@ -108,8 +108,8 @@ async def import_dataset(
             print(f"Failed to enrich metadata for dataset: {e}")
 
     db_obj = models.Dataset(
-        **dataset_in.model_dump(exclude={"metadata"}),
-        metadata=resource_metadata,
+        **dataset_in.model_dump(exclude={"resource_metadata"}),
+        resource_metadata=resource_metadata,
         company_id=current_user["company_id"],
         workspace_id=current_user["workspace_id"],
         created_by=current_user["user_id"]
