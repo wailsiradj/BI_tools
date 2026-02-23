@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import FileManager from './pages/FileManager';
@@ -20,6 +21,12 @@ import { Toaster } from '@/components/ui/sonner';
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
+};
+
+// Public Route Wrapper — redirect to app if already logged in
+const PublicRoute = ({ children }: { children: React.ReactNode }) => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return isAuthenticated ? <Navigate to="/company" /> : <>{children}</>;
 };
 
 function App() {
@@ -152,7 +159,7 @@ function App() {
             }
           />
 
-          <Route path="/" element={<Navigate to="/company" />} />
+          <Route path="/" element={<PublicRoute><LandingPage /></PublicRoute>} />
         </Routes>
       </Router>
       <Toaster position="top-right" closeButton richColors />
